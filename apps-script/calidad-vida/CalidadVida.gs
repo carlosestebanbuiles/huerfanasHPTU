@@ -41,8 +41,27 @@ function claves_(version) {
   return c;
 }
 
+const EQUIVALENCIAS_INICIALES = [
+  ['Acromegalia', 'ACROMEGALIA|GIGANTISMO'],
+  ['Enfermedad de Cushing', 'CUSHING'],
+  ['Lipodistrofias', 'LIPODISTROFIA'],
+  ['Raquitismo hipofosfatémico (XLH)', 'HIPOFOSFAT|RAQUITISMO'],
+  ['Dislipidemias familiares', 'HIPERCOLESTEROLEMIA|DISLIPIDEMIA|HIPERLIPOPROTEINEMIA|HIPERQUILOMICRONEMIA|LIPOPROTEINLIPASA'],
+  ['Amiloidosis', 'AMILOID|TRANSTIRRETINA|TRANSTIRETINA'],
+  ['Fibrosis quística', 'FIBROSIS QUISTICA'],
+  ['Epidermólisis bullosa', 'EPIDERMOLISIS'],
+  ['Ictiosis', 'ICTIOSIS'],
+  ['Enfermedad de Crohn', 'CROHN'],
+  ['Falla intestinal (intestino corto)', 'INTESTINO CORTO|FALLA INTESTINAL'],
+  ['Atrofia muscular espinal', 'ATROFIA MUSCULAR ESPINAL|WERDNIG'],
+  ['Distrofia muscular de Duchenne', 'DUCHENNE|BECKER'],
+  ['Mucopolisacaridosis (Morquio, tipos 1 a 4)', 'MUCOPOLISACARIDOSIS|MORQUIO'],
+  ['Errores del metabolismo intermediario', 'FENILCETONURIA|HOMOCISTINURIA|HIPERGLICINEMIA|ACIDEMIA|ACIDURIA|TIROSINEMIA|JARABE DE ARCE|CICLO DE LA UREA'],
+  ['Neurofibromatosis', 'NEUROFIBROMATOSIS']
+];
+
 const COLUMNAS_REGISTRO = [
-  'Registrado', 'Gestor', 'Historia clínica', 'Enfermedad del programa', 'Enfermedad (cohorte)',
+  'Registrado', 'Gestor', 'Identificación', 'Enfermedad del programa', 'Enfermedad (cohorte)',
   'Edad (años)', 'Momento', 'Versión', 'Modo de aplicación', 'Quién responde', 'Autorización de datos',
   'Movilidad', 'Autocuidado', 'Actividades habituales', 'Dolor / malestar', 'Ansiedad / depresión',
   'Perfil', 'EVA', 'Duración (s)', 'Observaciones', 'Id'
@@ -50,15 +69,15 @@ const COLUMNAS_REGISTRO = [
 
 const AJUSTES_INICIALES = [
   ['ENFERMEDADES', 'Acromegalia|Enfermedad de Cushing|Lipodistrofias|Raquitismo hipofosfatémico (XLH)|Dislipidemias familiares|Amiloidosis|Fibrosis quística|Epidermólisis bullosa|Ictiosis|Enfermedad de Crohn|Falla intestinal (intestino corto)|Atrofia muscular espinal|Distrofia muscular de Duchenne|Mucopolisacaridosis (Morquio, tipos 1 a 4)|Errores del metabolismo intermediario|Neurofibromatosis', 'Lista separada por |'],
-  ['MOMENTOS', 'Ingreso al programa|Anual|Otro', 'Lista separada por |'],
+  ['MOMENTOS', 'Primera medición|Anual|Otro', 'Lista separada por |. Si la persona no tiene aplicaciones previas se sugiere la que contiene «primera»; si ya tiene, la que contiene «anual»'],
   ['EDAD_MIN_ADULTO', 16, 'Desde esta edad se ofrece la versión de adultos'],
   ['EDAD_MIN_Y_AUTO', 8, 'Desde esta edad (y hasta antes de la de adultos) el niño responde la versión Y'],
   ['VERSION_Y', 'Y3L', 'Versión Y que se sugiere a los niños'],
-  ['DIAS_DUPLICADO', 30, 'Aviso si la misma historia y momento se registraron hace menos de estos días'],
-  ['COHORTE_ID', '', 'Opcional: ID de la hoja de la cohorte (Consolidado) para verificar la historia clínica'],
+  ['DIAS_DUPLICADO', 30, 'Aviso si la misma identificación se registró hace menos de estos días'],
+  ['COHORTE_ID', '', 'Opcional: ID de la hoja de la cohorte (Consolidado) para verificar la identificación'],
   ['COHORTE_PESTANA', 'Consolidado', ''],
-  ['COHORTE_COL_HC', 'HISTORIA CLÍNICA HPTU', 'Columna de la historia clínica'],
-  ['COHORTE_COL_ENF', 'EnfermedadHuérfana #1', 'Columna de la enfermedad'],
+  ['COHORTE_COL_ID', 'Documento', 'Columna con la que se busca a la persona'],
+  ['COHORTE_COL_ENF', 'EnfermedadHuérfana #1|EnfermedadHuérfana #2|EnfermedadHuérfana #3|EnfermedadHuérfana #4', 'Columnas de enfermedad (separar con |)'],
   ['COHORTE_COL_NAC', 'Fecha_Nacimiento', 'Columna de la fecha de nacimiento']
 ];
 
@@ -70,11 +89,10 @@ function configurar() {
   const hoja = function (nombre) { return ss.getSheetByName(nombre) || ss.insertSheet(nombre); };
 
   const reg = hoja('REGISTRO');
-  if (reg.getLastRow() === 0) {
-    reg.getRange(1, 1, 1, COLUMNAS_REGISTRO.length).setValues([COLUMNAS_REGISTRO]).setFontWeight('bold');
-    reg.setFrozenRows(1);
-    reg.getRange('C:C').setNumberFormat('@');
-  }
+  // Siempre deja los títulos al día (el orden de las columnas no cambia).
+  reg.getRange(1, 1, 1, COLUMNAS_REGISTRO.length).setValues([COLUMNAS_REGISTRO]).setFontWeight('bold');
+  reg.setFrozenRows(1);
+  reg.getRange('C:C').setNumberFormat('@');
 
   const tex = hoja('TEXTOS');
   if (tex.getLastRow() === 0) {
@@ -97,8 +115,24 @@ function configurar() {
   const aj = hoja('AJUSTES');
   if (aj.getLastRow() === 0) {
     aj.getRange(1, 1, 1, 3).setValues([['Clave', 'Valor', 'Nota']]).setFontWeight('bold');
-    aj.getRange(2, 1, AJUSTES_INICIALES.length, 3).setValues(AJUSTES_INICIALES);
     aj.setColumnWidth(2, 420);
+  }
+  // Agrega las claves nuevas sin tocar las que ya existen (salvo valores de versiones anteriores).
+  const actuales = {};
+  if (aj.getLastRow() > 1) aj.getRange(2, 1, aj.getLastRow() - 1, 2).getValues().forEach(function (f, i) { actuales[String(f[0]).trim()] = { fila: i + 2, valor: f[1] }; });
+  const viejos = { MOMENTOS: 'Ingreso al programa|Anual|Otro', COHORTE_COL_ENF: 'EnfermedadHuérfana #1' };
+  AJUSTES_INICIALES.forEach(function (f) {
+    const a = actuales[f[0]];
+    if (!a) aj.appendRow(f);
+    else if (viejos[f[0]] !== undefined && String(a.valor) === viejos[f[0]]) aj.getRange(a.fila, 2, 1, 2).setValues([[f[1], f[2]]]);
+  });
+
+  const eq = hoja('EQUIVALENCIAS');
+  if (eq.getLastRow() === 0) {
+    eq.getRange(1, 1, 1, 2).setValues([['Enfermedad del programa', 'La enfermedad de la cohorte contiene alguno de estos textos (separar con |; sin importar mayúsculas ni tildes)']]).setFontWeight('bold');
+    eq.getRange(2, 1, EQUIVALENCIAS_INICIALES.length, 2).setValues(EQUIVALENCIAS_INICIALES);
+    eq.setColumnWidth(1, 280); eq.setColumnWidth(2, 520);
+    eq.setFrozenRows(1);
   }
 
   const vacia = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');
@@ -139,36 +173,52 @@ function inicio() {
   };
 }
 
-/** Busca la historia clínica en la cohorte (si está configurada). Devuelve solo enfermedad y edad. */
-function buscarHistoria(hc) {
+/** Busca a la persona en la cohorte (si está configurada). Devuelve solo enfermedades, la sugerida del programa y la edad. */
+function buscarHistoria(idPersona) {
   verificarGestor_();
-  hc = normalHc_(hc);
-  if (!hc) return { encontrado: false };
+  const id = normalId_(idPersona);
+  if (!id) return { encontrado: false };
   const aj = ajustes_();
-  const id = String(aj.COHORTE_ID || '').trim();
-  const previas = previas_(hc);
-  if (!id) return { encontrado: null, previas: previas };
+  const hojaId = String(aj.COHORTE_ID || '').trim();
+  const previas = previas_(id);
+  if (!hojaId) return { encontrado: null, previas: previas };
   const pestana = "'" + String(aj.COHORTE_PESTANA || 'Consolidado').replace(/'/g, "''") + "'";
-  const r = Sheets.Spreadsheets.Values.get(id, pestana,
+  const r = Sheets.Spreadsheets.Values.get(hojaId, pestana,
     { valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' });
   const v = r.values || [];
   const enc = (v[0] || []).map(function (h) { return String(h).split('\n')[0].trim(); });
-  const jHc = enc.indexOf(aj.COHORTE_COL_HC), jEnf = enc.indexOf(aj.COHORTE_COL_ENF), jNac = enc.indexOf(aj.COHORTE_COL_NAC);
-  if (jHc < 0) throw new Error('No encuentro la columna «' + aj.COHORTE_COL_HC + '» en la cohorte. Revise AJUSTES.');
+  const jId = enc.indexOf(String(aj.COHORTE_COL_ID).trim());
+  const jsEnf = lista_(aj.COHORTE_COL_ENF).map(function (c) { return enc.indexOf(c); }).filter(function (j) { return j >= 0; });
+  const jNac = enc.indexOf(String(aj.COHORTE_COL_NAC).trim());
+  if (jId < 0) throw new Error('No encuentro la columna «' + aj.COHORTE_COL_ID + '» en la cohorte. Revise AJUSTES.');
   for (let i = 1; i < v.length; i++) {
-    if (normalHc_(v[i][jHc]) === hc) {
-      let edad = '';
-      const s = jNac >= 0 ? v[i][jNac] : '';
-      if (typeof s === 'number' && s > 0) {
-        const nac = new Date(Math.round((s - 25569) * 86400000));
-        const hoy = new Date();
-        edad = hoy.getFullYear() - nac.getFullYear() -
-          ((hoy.getMonth() < nac.getMonth() || (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate())) ? 1 : 0);
-      }
-      return { encontrado: true, enfermedad: jEnf >= 0 ? String(v[i][jEnf] || '') : '', edad: edad, previas: previas };
+    if (normalId_(v[i][jId]) !== id) continue;
+    let edad = '';
+    const s = jNac >= 0 ? v[i][jNac] : '';
+    if (typeof s === 'number' && s > 0) {
+      const nac = new Date(Math.round((s - 25569) * 86400000));
+      const hoy = new Date();
+      edad = hoy.getFullYear() - nac.getFullYear() -
+        ((hoy.getMonth() < nac.getMonth() || (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate())) ? 1 : 0);
     }
+    const enfermedades = jsEnf.map(function (j) { return String(v[i][j] || '').trim(); }).filter(String);
+    return { encontrado: true, enfermedad: enfermedades.join(' · '), programa: programaDe_(enfermedades), edad: edad, previas: previas };
   }
   return { encontrado: false, previas: previas };
+}
+
+/** Enfermedades del programa que corresponden a las de la cohorte, según la pestaña EQUIVALENCIAS. */
+function programaDe_(enfermedades) {
+  const h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('EQUIVALENCIAS');
+  const filas = h && h.getLastRow() > 1 ? h.getRange(2, 1, h.getLastRow() - 1, 2).getValues() : EQUIVALENCIAS_INICIALES;
+  const textos = enfermedades.map(sinTildes_);
+  const out = [];
+  filas.forEach(function (f) {
+    const nombre = String(f[0]).trim();
+    const pats = lista_(f[1]).map(sinTildes_);
+    if (nombre && pats.some(function (p) { return textos.some(function (t) { return t.indexOf(p) >= 0; }); }) && out.indexOf(nombre) < 0) out.push(nombre);
+  });
+  return out;
 }
 
 /** Textos oficiales de una versión, para mostrar las pantallas del paciente. */
@@ -186,8 +236,8 @@ function textosVersion(version) {
 /** Guarda una aplicación. */
 function guardar(a) {
   const correo = verificarGestor_();
-  const hc = normalHc_(a.hc);
-  if (!hc) throw new Error('Falta la historia clínica.');
+  const hc = normalId_(a.hc);
+  if (!hc) throw new Error('Falta la identificación.');
   if (!VERSIONES[a.version]) throw new Error('Versión desconocida.');
   if (!a.autorizacion) throw new Error('Falta la autorización de tratamiento de datos.');
   const r = (a.respuestas || []).map(Number);
@@ -243,18 +293,19 @@ function textos_() {
   return o;
 }
 
-/** Aplicaciones anteriores de la misma historia (fecha y momento), para avisar duplicados. */
-function previas_(hc) {
+/** Aplicaciones anteriores de la misma persona (fecha y momento), para avisar duplicados. */
+function previas_(id) {
   const h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('REGISTRO');
   if (!h || h.getLastRow() < 2) return [];
   const v = h.getRange(2, 1, h.getLastRow() - 1, 8).getValues();
-  return v.filter(function (f) { return normalHc_(f[2]) === hc; })
+  return v.filter(function (f) { return normalId_(f[2]) === id; })
     .map(function (f) { return { fecha: f[0] instanceof Date ? f[0].toISOString() : String(f[0]), momento: f[6], version: f[7] }; })
     .slice(-5);
 }
 
 function lista_(s) { return String(s || '').split('|').map(function (x) { return x.trim(); }).filter(String); }
-function normalHc_(x) { return String(x == null ? '' : x).replace(/^'/, '').replace(/\s+/g, '').trim(); }
+function normalId_(x) { return String(x == null ? '' : x).replace(/^'/, '').replace(/[\s.\-]/g, '').trim().toUpperCase(); }
+function sinTildes_(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
 
 function limpiar_(v) {
   if (v instanceof Date || typeof v === 'number') return v;

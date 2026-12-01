@@ -115,7 +115,7 @@ function pantallaGestor(previo) {
     <p class="tenue">Complete estos datos antes de entregar la tableta. El paciente no verá esta pantalla.</p>
     ${sinTextos ? `<div class="aviso alerta"><b>Faltan los textos oficiales.</b> Importe TEXTOS.csv en la pestaña TEXTOS de la hoja «Calidad de vida · EQ-5D».</div>` : ""}
     <div class="tarjeta">
-      <label for="hc">Historia clínica</label>
+      <label for="hc">Identificación (número de documento)</label>
       <div class="fila"><input id="hc" type="text" inputmode="numeric" autocomplete="off" value="${esc(p.hc || "")}">
         <button type="button" class="secundario" id="buscar" style="flex:0 0 auto">Buscar</button></div>
       <div id="info"></div>
@@ -176,10 +176,22 @@ async function buscar() {
     if (r.encontrado === true) {
       html += `<div class="aviso">En la cohorte: <b>${esc(r.enfermedad || "sin enfermedad registrada")}</b>${r.edad !== "" ? ` · ${esc(r.edad)} años` : ""}.</div>`;
       if (r.edad !== "") { $("#edad").value = r.edad; $("#edad").dispatchEvent(new Event("input")); }
+      const prog = (r.programa || []).filter((x) => INI.enfermedades.includes(x));
+      if (prog.length) {
+        $("#enf").value = prog[0];
+        if (prog.length > 1) html += `<p class="tenue" style="font-size:.92rem">Coincide con varias enfermedades del programa (${prog.map(esc).join(", ")}). Se eligió la primera; cámbiela si corresponde.</p>`;
+      } else {
+        $("#enf").value = "";
+        html += `<p class="tenue" style="font-size:.92rem">No hay una enfermedad del programa que corresponda. Elíjala en la lista.</p>`;
+      }
       A = Object.assign(A || {}, { enfermedadCohorte: r.enfermedad || "" });
     } else if (r.encontrado === false) {
-      html += `<div class="aviso alerta">No encontré esa historia en la cohorte. Verifique el número; si es correcto, puede continuar.</div>`;
+      html += `<div class="aviso alerta">No encontré esa identificación en la cohorte. Verifique el número; si es correcto, elija la enfermedad y continúe.</div>`;
     }
+    // Momento sugerido: sin aplicaciones previas → primera medición; con previas → anual.
+    const buscarMomento = (re) => INI.momentos.find((m) => re.test(m));
+    const sug = (r.previas || []).length ? buscarMomento(/anual/i) : buscarMomento(/primera/i);
+    if (sug) $("#momento").value = sug;
     const lim = Date.now() - INI.dias * 86400000;
     const recientes = (r.previas || []).filter((x) => new Date(x.fecha).getTime() > lim);
     if (recientes.length) html += `<div class="aviso alerta">Ya hay ${recientes.length} aplicación(es) en los últimos ${INI.dias} días: ` +
@@ -198,7 +210,7 @@ async function empezar() {
     nombrePaciente: $("#campoNombre").classList.contains("oculto") ? "" : $("#nombre").value.trim()
   };
   const pideNombre = !$("#campoNombre").classList.contains("oculto");
-  const falta = [!d.hc && "historia clínica", !d.enfermedad && "enfermedad", !d.momento && "momento",
+  const falta = [!d.hc && "identificación", !d.enfermedad && "enfermedad", !d.momento && "momento",
     !d.version && "versión", pideNombre && !d.nombrePaciente && "cómo llamar al paciente", !d.autorizacion && "autorización de datos"].filter(Boolean);
   if (falta.length) { alerta("Falta: " + falta.join(", ") + "."); return; }
   app.classList.add("cargando");
@@ -342,7 +354,7 @@ function pantallaCierre() {
   app.innerHTML = `
     <h1>Revisar y guardar</h1>
     <div class="tarjeta">
-      <p style="margin:0">Historia <b>${esc(A.hc)}</b> · ${esc(A.enfermedad)} · ${esc(A.momento)}<br>
+      <p style="margin:0">Identificación <b>${esc(A.hc)}</b> · ${esc(A.enfermedad)} · ${esc(A.momento)}<br>
       <span class="tenue">${esc(INI.versiones[A.version].nombre)} · ${esc(A.modo)} · responde: ${esc(A.responde)}</span></p>
       <p style="margin:12px 0 0">Perfil <b>${esc(perfil)}</b> · EVA <b>${esc(A.eva)}</b></p>
       <p class="tenue" style="font-size:.9rem;margin:4px 0 0">${NOMBRES_DIM.map((n, i) => `${n}: ${A.respuestas[i]}`).join(" · ")}</p>

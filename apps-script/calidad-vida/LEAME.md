@@ -15,7 +15,9 @@ Aplicación web de Apps Script para que el gestor aplique el EQ-5D en una tablet
    - Versiones: `5L` (autodiligenciado), `5L-ENTREV` (lo aplica el entrevistador), `5L-PROXY` (cuidador de un adulto), `Y3L` y `Y3L-PROXY` (niños). El EQ-5D-Y-5L no tiene versión en español para Colombia: los niños responden el EQ-5D-Y-3L (o su proxy).
    - Las claves son las de la columna B de los archivos de EuroQol (MOBILITY, MB1…, VAS Line 1…). En las versiones proxy, el marcador «(escriba el nombre de la persona…)» se reemplaza en pantalla por el nombre que escribe el gestor, que no se guarda.
 6. **AUTORIZADOS:** agregar el correo de cada gestor.
-7. **AJUSTES:** si se quiere verificar la historia clínica contra la cohorte, pegar en `COHORTE_ID` el ID de la hoja Consolidado (el mismo que usa la Consulta). La cuenta que implementa debe poder leerla.
+7. **AJUSTES:** para buscar a la persona en la cohorte, pegar en `COHORTE_ID` el ID de la hoja Consolidado (el mismo que usa la Consulta). La cuenta que implementa debe poder leerla. Se busca por la columna `COHORTE_COL_ID` (por defecto `Documento`) y se leen las enfermedades #1 a #4 y la fecha de nacimiento.
+   - **EQUIVALENCIAS:** relaciona los nombres de enfermedad de la cohorte con las 16 del programa, para preseleccionar la enfermedad. Se puede ajustar.
+   - El momento se sugiere solo: «Primera medición» si la persona no tiene aplicaciones previas y «Anual» si ya tiene.
 8. **Implementar → Nueva implementación → Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier usuario de hptu.org.co*. Copiar la URL.
 9. Pasar la URL para ponerla en `assets/config.js` (`CALIDAD_URL`) del portal.
 
@@ -27,7 +29,7 @@ Aplicación web de Apps Script para que el gestor aplique el EQ-5D en una tablet
 
 ## Qué guarda (pestaña REGISTRO)
 
-Fecha y hora, gestor, historia clínica, enfermedad del programa, enfermedad según la cohorte, edad, momento (ingreso, anual, otro), versión, modo de aplicación, quién responde, autorización de datos, nivel (1 a 5) de cada dimensión, perfil de 5 dígitos, EVA (0 a 100), duración en segundos, observaciones e identificador único.
+Fecha y hora, gestor, identificación, enfermedad del programa, enfermedad según la cohorte, edad, momento (ingreso, anual, otro), versión, modo de aplicación, quién responde, autorización de datos, nivel (1 a 5) de cada dimensión, perfil de 5 dígitos, EVA (0 a 100), duración en segundos, observaciones e identificador único.
 
 El índice de utilidad no se calcula en la aplicación: se calcula en el análisis con el conjunto de valores que se defina.
 
@@ -35,3 +37,9 @@ El índice de utilidad no se calcula en la aplicación: se calcula en el anális
 
 - Enviar a EuroQol las capturas de pantalla de la versión electrónica, si su licencia lo exige.
 - Hacer una prueba con una historia clínica ficticia y borrar la fila de REGISTRO después.
+
+## Actualizar una instalación existente
+
+1. Pegar los archivos nuevos y guardar.
+2. Ejecutar **configurar** otra vez: no borra datos; actualiza los títulos de REGISTRO, agrega las claves nuevas de AJUSTES y crea las pestañas que falten.
+3. **Implementar → Gestionar implementaciones → lápiz → Nueva versión → Implementar.** La URL no cambia.
