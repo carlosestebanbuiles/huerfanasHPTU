@@ -543,11 +543,11 @@
     const conectado = !!CFG.CALIDAD_URL;
     app.innerHTML = `
       <h1>Calidad de vida</h1>
-      <p class="lead">El programa mide la calidad de vida relacionada con la salud con el EQ-5D, al ingreso y cada año, en todas las enfermedades. Con esa medición se calculan los indicadores transversales TRA-01 (cobertura de la medición anual) y TRA-02 (cambio en la calidad de vida).</p>
+      <p class="lead">El programa mide la calidad de vida relacionada con la salud con el EQ-5D, en una primera medición y luego cada año, en todas las enfermedades. Con esa medición se calculan los indicadores transversales TRA-01 (cobertura de la medición anual) y TRA-02 (cambio en la calidad de vida).</p>
       <div class="tarjeta" style="max-width:640px">
         <span class="etiqueta"><span class="ic c-verde" style="width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center">${IC.corazon}</span>Para gestores · cuentas @hptu.org.co autorizadas</span>
         <h3 style="margin-top:6px">Captura del EQ-5D en tableta</h3>
-        <p>El gestor registra la historia clínica y entrega la tableta: el paciente responde una pregunta por pantalla y marca su salud de hoy en la escala visual.</p>
+        <p>El gestor busca a la persona por su documento y entrega la tableta: el paciente responde una pregunta por pantalla y marca su salud de hoy en la escala visual.</p>
         <p style="margin-top:14px">${conectado
           ? `<a class="boton" href="${esc(CFG.CALIDAD_URL)}" target="_blank" rel="noopener">Abrir la captura →</a>`
           : '<span class="chip temporal">Aún no está conectada</span>'}</p>
@@ -568,8 +568,8 @@
       <p class="tenue" style="max-width:780px">La aplicación sugiere la versión según la edad y quién responde; el gestor puede cambiarla. Se usan las versiones oficiales para Colombia, con licencia de EuroQol para el programa.</p>
       <h2>Cómo se aplica</h2>
       <ol class="pasos">
-        <li>El gestor entra con su cuenta del hospital y escribe la historia clínica; la aplicación la verifica contra la cohorte y avisa si ya hubo una medición reciente.</li>
-        <li>Elige la enfermedad, el momento (ingreso, anual u otro), quién responde y confirma la autorización de tratamiento de datos.</li>
+        <li>El gestor entra con su cuenta del hospital y escribe el documento de identidad; la aplicación busca a la persona en la cohorte, trae su edad, preselecciona la enfermedad y sugiere el momento: primera medición si no tiene aplicaciones previas, anual si ya tiene.</li>
+        <li>Confirma la enfermedad y el momento, indica quién responde y confirma la autorización de tratamiento de datos.</li>
         <li>Entrega la tableta. El paciente responde las cinco preguntas y la escala visual de 0 a 100; si lo necesita, el gestor le lee las preguntas sin interpretarlas.</li>
         <li>El paciente devuelve la tableta, el gestor revisa, agrega observaciones si hace falta y guarda.</li>
       </ol>
