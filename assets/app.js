@@ -559,10 +559,10 @@
       <table class="tabla" style="max-width:780px">
         <thead><tr><th>Quién responde</th><th>Versión</th></tr></thead>
         <tbody>
-          <tr><td>Adultos (16 años o más)</td><td>EQ-5D-5L</td></tr>
-          <tr><td>Niños y adolescentes de 8 a 15 años</td><td>EQ-5D-Y-5L</td></tr>
-          <tr><td>Menores de 8 años, o niños que no pueden responder</td><td>EQ-5D-Y-5L proxy (responde el cuidador)</td></tr>
-          <tr><td>Adultos que no pueden responder</td><td>EQ-5D-5L proxy (responde el cuidador)</td></tr>
+          <tr><td>Adultos (16 años o más)</td><td>EQ-5D-5L, autodiligenciado o leído por el gestor (versión para entrevistador)</td></tr>
+          <tr><td>Niños y adolescentes de 8 a 15 años</td><td>EQ-5D-Y</td></tr>
+          <tr><td>Menores de 8 años, o niños que no pueden responder</td><td>EQ-5D-Y proxy 1 (responde el cuidador)</td></tr>
+          <tr><td>Adultos que no pueden responder</td><td>EQ-5D-5L proxy 1 (responde el cuidador)</td></tr>
         </tbody>
       </table>
       <p class="tenue" style="max-width:780px">La aplicación sugiere la versión según la edad y quién responde; el gestor puede cambiarla. Se usan las versiones oficiales para Colombia, con licencia de EuroQol para el programa.</p>

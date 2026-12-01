@@ -16,21 +16,31 @@
  */
 
 const VERSIONES = {
-  '5L': 'EQ-5D-5L (adultos, autodiligenciado)',
-  '5L-PROXY': 'EQ-5D-5L proxy (cuidador de un adulto)',
-  'Y5L': 'EQ-5D-Y-5L (niños y adolescentes, autodiligenciado)',
-  'Y5L-PROXY': 'EQ-5D-Y-5L proxy (cuidador de un niño)'
+  '5L': { nombre: 'EQ-5D-5L · adultos, autodiligenciado', niveles: 5 },
+  '5L-ENTREV': { nombre: 'EQ-5D-5L · adultos, lo aplica el entrevistador', niveles: 5, entrevista: true },
+  '5L-PROXY': { nombre: 'EQ-5D-5L · proxy 1 (cuidador de un adulto)', niveles: 5 },
+  'Y3L': { nombre: 'EQ-5D-Y-3L · niños y adolescentes, autodiligenciado', niveles: 3 },
+  'Y3L-PROXY': { nombre: 'EQ-5D-Y-3L · proxy 1 (cuidador de un niño)', niveles: 3 },
+  'Y5L': { nombre: 'EQ-5D-Y-5L · niños y adolescentes, autodiligenciado', niveles: 5 },
+  'Y5L-PROXY': { nombre: 'EQ-5D-Y-5L · proxy 1 (cuidador de un niño)', niveles: 5 }
 };
-const DIMENSIONES = 5;
-const NIVELES = 5;
-const CLAVES_TEXTO = (function () {
-  const c = ['titulo', 'instrucciones'];
-  for (let d = 1; d <= DIMENSIONES; d++) {
-    c.push('d' + d + '_titulo');
-    for (let n = 1; n <= NIVELES; n++) c.push('d' + d + '_n' + n);
-  }
-  return c.concat(['eva_instrucciones', 'eva_superior', 'eva_inferior', 'eva_hoy', 'cierre']);
-})();
+const DIMENSIONES = [['MOBILITY', 'MB'], ['SELF-CARE', 'SC'], ['USUAL ACTIVITIES', 'UA'], ['PAIN / DISCOMFORT', 'PD'], ['ANXIETY / DEPRESSION', 'AD']];
+
+/** Claves obligatorias de cada versión: son las de la columna B de los archivos digitales de EuroQol. */
+function claves_(version) {
+  const v = VERSIONES[version];
+  let c = ['Health Questionnaire'];
+  DIMENSIONES.forEach(function (d) {
+    c.push(d[0]);
+    for (let n = 1; n <= v.niveles; n++) c.push(d[1] + n);
+  });
+  c = c.concat(['VAS Line 1', 'VAS Line 2', 'VAS Line 3a', 'VAS Line 3b', 'VAS Line 4',
+    'Top Thermometer', 'Bottom Thermometer', 'Healthbox', "Button 'Previous'", "Button 'Next'", 'Error message', 'Copyright Line']);
+  if (v.entrevista) c = c.concat(['Note 1', 'Note 2', 'INTRODUCTION HEADER', 'Introduction 1', 'Introduction 2',
+    'Introduction 3', 'Introduction 4', 'Introduction 5', 'VAS Note 1', 'VAS Note 2', 'Thank You Note']);
+  else c.push('Instruction');
+  return c;
+}
 
 const COLUMNAS_REGISTRO = [
   'Registrado', 'Gestor', 'Historia clínica', 'Enfermedad del programa', 'Enfermedad (cohorte)',
@@ -43,7 +53,8 @@ const AJUSTES_INICIALES = [
   ['ENFERMEDADES', 'Acromegalia|Enfermedad de Cushing|Lipodistrofias|Raquitismo hipofosfatémico (XLH)|Dislipidemias familiares|Amiloidosis|Fibrosis quística|Epidermólisis bullosa|Ictiosis|Enfermedad de Crohn|Falla intestinal (intestino corto)|Atrofia muscular espinal|Distrofia muscular de Duchenne|Mucopolisacaridosis (Morquio, tipos 1 a 4)|Errores del metabolismo intermediario|Neurofibromatosis', 'Lista separada por |'],
   ['MOMENTOS', 'Ingreso al programa|Anual|Otro', 'Lista separada por |'],
   ['EDAD_MIN_ADULTO', 16, 'Desde esta edad se ofrece la versión de adultos'],
-  ['EDAD_MIN_Y_AUTO', 8, 'Desde esta edad (y hasta antes de la de adultos) el niño responde el EQ-5D-Y-5L'],
+  ['EDAD_MIN_Y_AUTO', 8, 'Desde esta edad (y hasta antes de la de adultos) el niño responde la versión Y'],
+  ['VERSION_Y', 'Y3L', 'Versión Y que se sugiere: Y3L o Y5L (cuando estén sus textos)'],
   ['DIAS_DUPLICADO', 30, 'Aviso si la misma historia y momento se registraron hace menos de estos días'],
   ['COHORTE_ID', '', 'Opcional: ID de la hoja de la cohorte (Consolidado) para verificar la historia clínica'],
   ['COHORTE_PESTANA', 'Consolidado', ''],
@@ -68,10 +79,8 @@ function configurar() {
 
   const tex = hoja('TEXTOS');
   if (tex.getLastRow() === 0) {
-    const filas = [['Versión', 'Clave', 'Texto oficial (pegar de la versión colombiana de EuroQol)']];
-    Object.keys(VERSIONES).forEach(function (v) {
-      CLAVES_TEXTO.forEach(function (k) { filas.push([v, k, '']); });
-    });
+    // Los textos se importan desde TEXTOS.csv (Archivo → Importar → Reemplazar hoja actual).
+    const filas = [['Versión', 'Clave', 'Texto oficial (EuroQol, versión colombiana)']];
     tex.getRange(1, 1, filas.length, 3).setValues(filas);
     tex.getRange(1, 1, 1, 3).setFontWeight('bold');
     tex.setFrozenRows(1);
@@ -114,8 +123,9 @@ function inicio() {
   const textos = textos_();
   const completas = {};
   Object.keys(VERSIONES).forEach(function (v) {
-    const faltan = CLAVES_TEXTO.filter(function (k) { return !textos[v] || !textos[v][k]; });
-    completas[v] = { nombre: VERSIONES[v], faltan: faltan.length };
+    const faltan = claves_(v).filter(function (k) { return !textos[v] || !textos[v][k]; });
+    completas[v] = { nombre: VERSIONES[v].nombre, faltan: faltan.length, niveles: VERSIONES[v].niveles,
+      entrevista: !!VERSIONES[v].entrevista, nombrePaciente: /escriba el nombre/i.test(JSON.stringify(textos[v] || {})) };
   });
   return {
     gestor: correo,
@@ -125,6 +135,7 @@ function inicio() {
     edadAdulto: Number(aj.EDAD_MIN_ADULTO) || 16,
     edadY: Number(aj.EDAD_MIN_Y_AUTO) || 8,
     dias: Number(aj.DIAS_DUPLICADO) || 30,
+    versionY: String(aj.VERSION_Y || 'Y3L').trim(),
     cohorte: !!String(aj.COHORTE_ID || '').trim()
   };
 }
@@ -166,7 +177,9 @@ function textosVersion(version) {
   verificarGestor_();
   if (!VERSIONES[version]) throw new Error('Versión desconocida');
   const t = textos_()[version] || {};
-  const faltan = CLAVES_TEXTO.filter(function (k) { return !t[k]; });
+  // «-» en los archivos de EuroQol significa «sin texto».
+  Object.keys(t).forEach(function (k) { if (t[k] === '-') t[k] = ''; });
+  const faltan = claves_(version).filter(function (k) { return !t[k]; });
   if (faltan.length) throw new Error('Faltan ' + faltan.length + ' textos oficiales de ' + version + ' en la pestaña TEXTOS (por ejemplo: ' + faltan.slice(0, 3).join(', ') + ').');
   return t;
 }
@@ -179,7 +192,8 @@ function guardar(a) {
   if (!VERSIONES[a.version]) throw new Error('Versión desconocida.');
   if (!a.autorizacion) throw new Error('Falta la autorización de tratamiento de datos.');
   const r = (a.respuestas || []).map(Number);
-  if (r.length !== DIMENSIONES || r.some(function (x) { return !(x >= 1 && x <= NIVELES); })) throw new Error('Respuestas incompletas.');
+  const niv = VERSIONES[a.version].niveles;
+  if (r.length !== DIMENSIONES.length || r.some(function (x) { return !(x >= 1 && x <= niv); })) throw new Error('Respuestas incompletas.');
   const eva = Number(a.eva);
   if (!(eva >= 0 && eva <= 100)) throw new Error('Falta la EVA.');
 

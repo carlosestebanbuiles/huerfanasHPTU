@@ -11,7 +11,9 @@ Aplicación web de Apps Script para que el gestor aplique el EQ-5D en una tablet
    - Crear un archivo HTML llamado exactamente `CalidadVida` y pegar `CalidadVida.html`.
    - En **Configuración del proyecto** (engranaje), activar «Mostrar el archivo de manifiesto appsscript.json». Volver al editor y reemplazar `appsscript.json` por el de esta carpeta.
 4. Guardar. En el selector de funciones elegir **configurar** y pulsar **Ejecutar**. Aceptar los permisos. Se crean las pestañas REGISTRO, TEXTOS, AUTORIZADOS y AJUSTES.
-5. **TEXTOS:** pegar en la columna C el texto oficial de la versión colombiana de EuroQol para cada versión y clave (título, instrucciones, las 5 dimensiones con sus 5 niveles, la escala visual y el cierre). Mientras falten textos de una versión, la aplicación no la deja usar.
+5. **TEXTOS:** abrir la pestaña TEXTOS y usar **Archivo → Importar → Subir** con el archivo `TEXTOS.csv` (lo genera Claude a partir de los archivos digitales de EuroQol de la carpeta QoL; no está en el repositorio porque es material licenciado). Elegir **Reemplazar la hoja actual**. Mientras falten textos de una versión, la aplicación no la deja usar.
+   - Versiones: `5L` (autodiligenciado), `5L-ENTREV` (lo aplica el entrevistador), `5L-PROXY` (cuidador de un adulto), `Y3L` y `Y3L-PROXY` (niños). Para el EQ-5D-Y de 5 niveles quedan previstas `Y5L` y `Y5L-PROXY`: al importar sus textos, cambiar `VERSION_Y` a `Y5L` en AJUSTES.
+   - Las claves son las de la columna B de los archivos de EuroQol (MOBILITY, MB1…, VAS Line 1…). En las versiones proxy, el marcador «(escriba el nombre de la persona…)» se reemplaza en pantalla por el nombre que escribe el gestor, que no se guarda.
 6. **AUTORIZADOS:** agregar el correo de cada gestor.
 7. **AJUSTES:** si se quiere verificar la historia clínica contra la cohorte, pegar en `COHORTE_ID` el ID de la hoja Consolidado (el mismo que usa la Consulta). La cuenta que implementa debe poder leerla.
 8. **Implementar → Nueva implementación → Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier usuario de hptu.org.co*. Copiar la URL.
