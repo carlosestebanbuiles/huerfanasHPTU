@@ -4,6 +4,6 @@ window.CONFIG = {
   REVISIONES_URL: "https://script.google.com/macros/s/AKfycbzHzXLVFuY9mgp4zKtEBtRedKlEn5j4Mc51YpG3jQIzjE_ZYVhcmCB0TACVWvrlxUHMfA/exec",
   // URL de la aplicación web "Consulta" (apps-script/Consulta.gs), restringida a cuentas @hptu.org.co.
   // URL de la aplicación web de captura del EQ-5D (apps-script/calidad-vida), restringida a cuentas @hptu.org.co.
-  CALIDAD_URL: "",
+  CALIDAD_URL: "https://script.google.com/macros/s/AKfycbzICgmw4SPmDMOMbOqfvqpq3zlNVEXPATDKuLuwwwSdpiwkwRrSkgATfoyUfY3DVbSrXg/exec",
   CONSULTA_URL: "https://script.google.com/a/macros/hptu.org.co/s/AKfycbzUIEelbb-IBcG9ay3svzQcqvd8Xp20wTbJrVkYD373_r_i2bCNxgiU-fMxIixUqZLZ/exec"
 };
