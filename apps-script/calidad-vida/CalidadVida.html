@@ -212,6 +212,16 @@ async function buscar() {
       recientes.map((x) => `${esc(String(x.fecha).slice(0, 10))} (${esc(x.momento)})`).join(", ") + `.</div>`;
     else if ((r.previas || []).length) html += `<p class="tenue" style="font-size:.92rem">Aplicaciones anteriores: ` +
       r.previas.map((x) => `${esc(String(x.fecha).slice(0, 10))} (${esc(x.momento)})`).join(", ") + `.</p>`;
+    // CAHPS cada INI.cahpsMeses meses: se marca si no hay uno reciente
+    if (INI.cahps && $("#cahps")) {
+      const conC = (r.previas || []).filter((x) => x.cahps).map((x) => new Date(x.fecha).getTime()).sort((a, b) => b - a);
+      const limC = new Date(); limC.setMonth(limC.getMonth() - INI.cahpsMeses);
+      const reciente = conC.length && conC[0] > limC.getTime();
+      $("#cahps").checked = !reciente;
+      html += reciente
+        ? `<p class="tenue" style="font-size:.92rem">Último CAHPS: ${new Date(conC[0]).toISOString().slice(0, 10)}. Todavía no le corresponde (cada ${INI.cahpsMeses} meses); la casilla quedó sin marcar.</p>`
+        : `<p class="tenue" style="font-size:.92rem">${conC.length ? "Último CAHPS: " + new Date(conC[0]).toISOString().slice(0, 10) + ". " : "Sin CAHPS previo. "}Le corresponde la encuesta de experiencia.</p>`;
+    }
     info.innerHTML = html;
   } catch (e) { info.innerHTML = `<div class="aviso error">${esc(e.message || e)}</div>`; }
 }
@@ -424,7 +434,7 @@ function pantallaCahps(i, volviendo) {
     }).join("");
   }
   app.innerHTML = `${barra}${previosCahps(i)}
-    <div class="pregunta">${q.n}. ${esc(q.texto)}</div>
+    <div class="pregunta">${c.hist.length + 1}. ${esc(q.texto)}</div>
     ${q.etiqueta ? `<div class="etiqueta-prof">${esc(c.profesional)}</div>` : ""}
     ${q.texto2 ? `<div class="pregunta" style="margin-top:0">${esc(q.texto2)}</div>` : ""}
     <div>${cuerpo}</div><div id="vacio"></div>

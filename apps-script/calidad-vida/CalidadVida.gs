@@ -64,7 +64,7 @@ const COLUMNAS_REGISTRO = [
   'Registrado', 'Gestor', 'Identificación', 'Enfermedad del programa', 'Enfermedad (cohorte)',
   'Edad (años)', 'Momento', 'Versión', 'Modo de aplicación', 'Quién responde', 'Autorización de datos',
   'Movilidad', 'Autocuidado', 'Actividades habituales', 'Dolor / malestar', 'Ansiedad / depresión',
-  'Perfil', 'EVA', 'Duración (s)', 'Observaciones', 'Id'
+  'Perfil', 'EVA', 'Duración (s)', 'Observaciones', 'Id', 'CAHPS'
 ];
 
 const AJUSTES_INICIALES = [
@@ -75,6 +75,7 @@ const AJUSTES_INICIALES = [
   ['VERSION_Y', 'Y3L', 'Versión Y que se sugiere a los niños'],
   ['DIAS_DUPLICADO', 30, 'Aviso si la misma identificación se registró hace menos de estos días'],
   ['CAHPS_ACTIVO', 'Sí', 'Ofrecer la encuesta de experiencia CAHPS 3.1 después del EQ-5D (Sí/No)'],
+  ['CAHPS_MESES', 6, 'Frecuencia del CAHPS: la casilla viene marcada si la persona no tiene un CAHPS en los últimos estos meses'],
   ['CAHPS_EDAD_ADULTO', 18, 'Desde esta edad se usa el CAHPS de adultos; antes, el de niños (lo responde el acudiente)'],
   ['CAHPS_PROFESIONAL', 'Equipo del Programa de Enfermedades Huérfanas · Hospital Pablo Tobón Uribe', 'Texto que aparece en la pregunta 1 («el profesional médico cuyo nombre aparece a continuación»); el gestor puede cambiarlo en cada aplicación'],
   ['COHORTE_ID', '', 'Opcional: ID de la hoja de la cohorte (Consolidado) para verificar la identificación'],
@@ -132,6 +133,7 @@ function configurar() {
 
   [['CAHPS_ADULTOS', 'adulto'], ['CAHPS_NINOS', 'nino']].forEach(function (x) {
     const h = hoja(x[0]);
+    h.getRange(1, 1, 1, h.getMaxColumns()).clearContent();
     const cols = ['Registrado', 'Id aplicación', 'Enfermedad del programa', 'Versión', 'Profesional evaluado']
       .concat(CAHPS_COLUMNAS[x[1]]).concat(['Completa', 'Preguntas respondidas']);
     h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
@@ -182,6 +184,7 @@ function inicio() {
     versionY: String(aj.VERSION_Y || 'Y3L').trim(),
     cahps: /^s[ií]/i.test(String(aj.CAHPS_ACTIVO || '')),
     cahpsEdadAdulto: Number(aj.CAHPS_EDAD_ADULTO) || 18,
+    cahpsMeses: Number(aj.CAHPS_MESES) || 6,
     cahpsProfesional: String(aj.CAHPS_PROFESIONAL || ''),
     cohorte: !!String(aj.COHORTE_ID || '').trim()
   };
@@ -274,7 +277,8 @@ function guardar(a) {
     const id = Utilities.getUuid();
     const fila = [new Date(), correo, "'" + hc, a.enfermedad || '', a.enfermedadCohorte || '',
       a.edad === '' || a.edad == null ? '' : Number(a.edad), a.momento || '', a.version, a.modo || '', a.responde || '',
-      'Sí'].concat(r).concat(["'" + r.join(''), eva, Number(a.duracion) || '', a.observaciones || '', id]);
+      'Sí'].concat(r).concat(["'" + r.join(''), eva, Number(a.duracion) || '', a.observaciones || '', id,
+      a.cahps && CAHPS[a.cahps.version] ? (a.cahps.completa ? 'Completa' : 'Incompleta') : '']);
     hoja.appendRow(fila.map(limpiar_));
     if (a.cahps && CAHPS[a.cahps.version]) {
       const c = a.cahps, cols = CAHPS_COLUMNAS[c.version];
@@ -330,10 +334,11 @@ function textos_() {
 function previas_(id) {
   const h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('REGISTRO');
   if (!h || h.getLastRow() < 2) return [];
-  const v = h.getRange(2, 1, h.getLastRow() - 1, 8).getValues();
+  const v = h.getRange(2, 1, h.getLastRow() - 1, COLUMNAS_REGISTRO.length).getValues();
+  const iC = COLUMNAS_REGISTRO.indexOf('CAHPS');
   return v.filter(function (f) { return normalId_(f[2]) === id; })
-    .map(function (f) { return { fecha: f[0] instanceof Date ? f[0].toISOString() : String(f[0]), momento: f[6], version: f[7] }; })
-    .slice(-5);
+    .map(function (f) { return { fecha: f[0] instanceof Date ? f[0].toISOString() : String(f[0]), momento: f[6], version: f[7], cahps: String(f[iC] || '') }; })
+    .slice(-8);
 }
 
 function lista_(s) { return String(s || '').split('|').map(function (x) { return x.trim(); }).filter(String); }

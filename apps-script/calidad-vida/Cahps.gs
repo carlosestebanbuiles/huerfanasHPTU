@@ -5,6 +5,9 @@
  * solo se adaptan instrucciones de papel (el sobre) a la tableta.
  * Códigos: los de AHRQ. Rejilla (P30/P38): 1 = Sí, 2 = No. Múltiples: códigos separados por «;».
  */
+// Se quitaron las preguntas de origen hispano y raza (adultos 28-29, niños 32-33), pensadas para EE. UU.
+// La numeración original del CAHPS se conserva en las columnas.
+
 const CAHPS = {
  "adulto": [
   {
@@ -698,56 +701,8 @@ const CAHPS = {
   },
   {
    "t": "q",
-   "n": 28,
-   "texto": "¿Es usted de origen o ascendencia hispana o latina?",
-   "opciones": [
-    {
-     "c": 1,
-     "texto": "Sí, hispano o latino"
-    },
-    {
-     "c": 2,
-     "texto": "No, ni hispano ni latino"
-    }
-   ],
-   "tipo": "unica"
-  },
-  {
-   "t": "q",
-   "n": 29,
-   "texto": "¿A qué raza pertenece? Marque una o más.",
-   "opciones": [
-    {
-     "c": 1,
-     "texto": "Blanca"
-    },
-    {
-     "c": 2,
-     "texto": "Negra o afroamericana"
-    },
-    {
-     "c": 3,
-     "texto": "Asiática"
-    },
-    {
-     "c": 4,
-     "texto": "Nativa de Hawái o de otras islas del Pacífico"
-    },
-    {
-     "c": 5,
-     "texto": "Indígena americana o nativa de Alaska"
-    },
-    {
-     "c": 6,
-     "texto": "Otra"
-    }
-   ],
-   "tipo": "multiple"
-  },
-  {
-   "t": "q",
    "n": 30,
-   "texto": "En los últimos 6 meses, ¿fue alguna de las consultas con este profesional médico…",
+   "texto": "En los últimos 6 meses, ¿fue alguna de las consultas con este profesional médico….",
    "opciones": [],
    "tipo": "rejilla",
    "filas": [
@@ -1548,54 +1503,6 @@ const CAHPS = {
   },
   {
    "t": "q",
-   "n": 32,
-   "texto": "¿Es su niño de origen o ascendencia hispana o latina?",
-   "opciones": [
-    {
-     "c": 1,
-     "texto": "Sí, hispano o latino"
-    },
-    {
-     "c": 2,
-     "texto": "No, ni hispano ni latino"
-    }
-   ],
-   "tipo": "unica"
-  },
-  {
-   "t": "q",
-   "n": 33,
-   "texto": "¿A qué raza pertenece su niño? Marque una o más.",
-   "opciones": [
-    {
-     "c": 1,
-     "texto": "Blanca"
-    },
-    {
-     "c": 2,
-     "texto": "Negra o afroamericana"
-    },
-    {
-     "c": 3,
-     "texto": "Asiática"
-    },
-    {
-     "c": 4,
-     "texto": "Nativa de Hawái o de otras islas del Pacífico"
-    },
-    {
-     "c": 5,
-     "texto": "Indígena americana o nativa de Alaska"
-    },
-    {
-     "c": 6,
-     "texto": "Otra"
-    }
-   ],
-   "tipo": "multiple"
-  },
-  {
-   "t": "q",
    "n": 34,
    "texto": "¿Qué edad tiene usted?",
    "opciones": [
@@ -1786,4 +1693,5 @@ const CAHPS = {
   }
  ]
 };
-const CAHPS_COLUMNAS = {"adulto": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24", "P25", "P26", "P27", "P28", "P29", "P30a", "P30b", "P30c", "P31", "P32"], "nino": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24", "P25", "P26", "P27", "P28", "P29", "P30", "P31", "P32", "P33", "P34", "P35", "P36", "P37", "P38a", "P38b", "P38c", "P39", "P40"]};
+
+const CAHPS_COLUMNAS = {"adulto": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24", "P25", "P26", "P27", "P30a", "P30b", "P30c", "P31", "P32"], "nino": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24", "P25", "P26", "P27", "P28", "P29", "P30", "P31", "P34", "P35", "P36", "P37", "P38a", "P38b", "P38c", "P39", "P40"]};

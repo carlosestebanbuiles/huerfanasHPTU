@@ -570,11 +570,11 @@
       <table class="tabla" style="max-width:780px">
         <thead><tr><th>Paciente</th><th>Encuesta</th></tr></thead>
         <tbody>
-          <tr><td>18 años o más</td><td>CG-CAHPS 3.1 adultos, en español (hasta 32 preguntas)</td></tr>
-          <tr><td>Menores de 18 años</td><td>CG-CAHPS 3.1 niños, en español (hasta 40 preguntas); responde el padre, la madre o el acudiente</td></tr>
+          <tr><td>18 años o más</td><td>CG-CAHPS 3.1 adultos, en español (hasta 30 preguntas)</td></tr>
+          <tr><td>Menores de 18 años</td><td>CG-CAHPS 3.1 niños, en español (hasta 38 preguntas); responde el padre, la madre o el acudiente</td></tr>
         </tbody>
       </table>
-      <p class="tenue" style="max-width:780px">Es el cuestionario de la AHRQ (de dominio público), con sus saltos automáticos: cada persona ve solo las preguntas que le aplican. Las respuestas son confidenciales: el gestor no las ve en la tableta y se guardan aparte, ligadas a la aplicación y no al documento.</p>
+      <p class="tenue" style="max-width:780px">Es el cuestionario de la AHRQ (de dominio público), sin las preguntas de raza y origen hispano, con sus saltos automáticos: cada persona ve solo las preguntas que le aplican. Se aplica cada 6 meses: la aplicación propone el CAHPS si la persona no tiene uno en ese plazo. Las respuestas son confidenciales: el gestor no las ve en la tableta y se guardan aparte, ligadas a la aplicación y no al documento.</p>
       <h2>Cómo se aplica</h2>
       <ol class="pasos">
         <li>El gestor entra con su cuenta del hospital y escribe el documento de identidad; la aplicación busca a la persona en la cohorte, trae su edad, preselecciona la enfermedad y sugiere el momento: primera medición si no tiene aplicaciones previas, anual si ya tiene.</li>

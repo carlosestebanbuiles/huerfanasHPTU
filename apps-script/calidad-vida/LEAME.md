@@ -41,7 +41,8 @@ El índice de utilidad no se calcula en la aplicación: se calcula en el anális
 ## Encuesta de experiencia (CG-CAHPS 3.1)
 
 - Va en el archivo **Cahps.gs** (preguntas en español de la AHRQ, de dominio público). En el editor: **+ → Script**, nombre `Cahps`, pegar el contenido.
-- `configurar` crea las pestañas **CAHPS_ADULTOS** y **CAHPS_NINOS**: una fila por encuesta, ligada a REGISTRO por **Id aplicación** (no lleva documento). Columnas P1…P32 (adultos) y P1…P40 (niños) con el código de respuesta del cuestionario; las preguntas de selección múltiple guardan los códigos separados por `;`; las que el salto omitió quedan vacías.
+- `configurar` crea las pestañas **CAHPS_ADULTOS** y **CAHPS_NINOS**: una fila por encuesta, ligada a REGISTRO por **Id aplicación** (no lleva documento). Columnas con la numeración original del CAHPS, P1…P32 (adultos) y P1…P40 (niños), sin las preguntas de origen hispano y raza (adultos 28-29, niños 32-33), que se quitaron con el código de respuesta del cuestionario; las preguntas de selección múltiple guardan los códigos separados por `;`; las que el salto omitió quedan vacías.
+- Frecuencia: cada `CAHPS_MESES` (6). Al buscar la identificación, la casilla queda marcada si no hay un CAHPS en ese plazo (REGISTRO tiene la columna CAHPS: Completa/Incompleta).
 - En AJUSTES: `CAHPS_ACTIVO` (Sí/No, valor inicial de la casilla), `CAHPS_EDAD_ADULTO` (18: menores reciben la versión de niños) y `CAHPS_PROFESIONAL` (el nombre que aparece en la pregunta 1; el gestor lo puede cambiar en cada aplicación).
 - Proteja las pestañas CAHPS para que solo las vea el equipo de análisis si quiere mantener la promesa de confidencialidad frente a los gestores.
 
