@@ -113,6 +113,7 @@
       else if (ruta === "construccion") await vistaConstruccion();
       else if (ruta === "resultados") await vistaResultados();
       else if (ruta === "consulta") vistaConsulta();
+      else if (ruta === "calidad-vida") vistaCalidad();
       else await vistaInicio();
     } catch (e) {
       app.innerHTML = '<div class="aviso error">' + esc(e.message) + "</div>";
@@ -185,6 +186,13 @@
             <h3>Consultar la cohorte</h3>
             <p>Para el equipo de gestión. Solo lectura, con cuenta del hospital.</p>
             <span class="ir">Abrir consulta →</span>
+          </a>
+          <a class="tarjeta espacio" href="#calidad-vida">
+            <span class="ic c-verde">${IC.corazon}</span>
+            <span class="num">4 · Calidad de vida</span>
+            <h3>Captura del EQ-5D</h3>
+            <p>El gestor aplica el EQ-5D en tableta al ingreso y cada año. Las respuestas quedan en el Drive del hospital.</p>
+            <span class="ir">Ver cómo funciona →</span>
           </a>
         </div>`;
     };
@@ -528,6 +536,44 @@
         <li>No hay forma de editar la hoja original desde la consulta.</li>
       </ol>
       <div class="aviso alerta" style="max-width:780px"><strong>Si aparece «Sorry, unable to open the file at this time»:</strong> el navegador tiene varias cuentas de Google abiertas. Abra la consulta en una ventana de incógnito o cierre las otras sesiones y entre solo con la cuenta del hospital.</div>`;
+  }
+
+  // ---------- calidad de vida ----------
+  function vistaCalidad() {
+    const conectado = !!CFG.CALIDAD_URL;
+    app.innerHTML = `
+      <h1>Calidad de vida</h1>
+      <p class="lead">El programa mide la calidad de vida relacionada con la salud con el EQ-5D, al ingreso y cada año, en todas las enfermedades. Con esa medición se calculan los indicadores transversales TRA-01 (cobertura de la medición anual) y TRA-02 (cambio en la calidad de vida).</p>
+      <div class="tarjeta" style="max-width:640px">
+        <span class="etiqueta"><span class="ic c-verde" style="width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center">${IC.corazon}</span>Para gestores · cuentas @hptu.org.co autorizadas</span>
+        <h3 style="margin-top:6px">Captura del EQ-5D en tableta</h3>
+        <p>El gestor registra la historia clínica y entrega la tableta: el paciente responde una pregunta por pantalla y marca su salud de hoy en la escala visual.</p>
+        <p style="margin-top:14px">${conectado
+          ? `<a class="boton" href="${esc(CFG.CALIDAD_URL)}" target="_blank" rel="noopener">Abrir la captura →</a>`
+          : '<span class="chip temporal">Aún no está conectada</span>'}</p>
+      </div>
+      <div class="aviso info" style="margin-top:18px;max-width:780px">
+        ${IC.candado} La captura funciona en una aplicación del Google Workspace del hospital y las respuestas se guardan en una hoja del Drive institucional, compartida solo con el equipo del programa. Este sitio no recibe ni muestra respuestas individuales; los resultados se publican agregados en Resultados.
+      </div>
+      <h2>Qué versión se aplica</h2>
+      <table class="tabla" style="max-width:780px">
+        <thead><tr><th>Quién responde</th><th>Versión</th></tr></thead>
+        <tbody>
+          <tr><td>Adultos (16 años o más)</td><td>EQ-5D-5L</td></tr>
+          <tr><td>Niños y adolescentes de 8 a 15 años</td><td>EQ-5D-Y-5L</td></tr>
+          <tr><td>Menores de 8 años, o niños que no pueden responder</td><td>EQ-5D-Y-5L proxy (responde el cuidador)</td></tr>
+          <tr><td>Adultos que no pueden responder</td><td>EQ-5D-5L proxy (responde el cuidador)</td></tr>
+        </tbody>
+      </table>
+      <p class="tenue" style="max-width:780px">La aplicación sugiere la versión según la edad y quién responde; el gestor puede cambiarla. Se usan las versiones oficiales para Colombia, con licencia de EuroQol para el programa.</p>
+      <h2>Cómo se aplica</h2>
+      <ol class="pasos">
+        <li>El gestor entra con su cuenta del hospital y escribe la historia clínica; la aplicación la verifica contra la cohorte y avisa si ya hubo una medición reciente.</li>
+        <li>Elige la enfermedad, el momento (ingreso, anual u otro), quién responde y confirma la autorización de tratamiento de datos.</li>
+        <li>Entrega la tableta. El paciente responde las cinco preguntas y la escala visual de 0 a 100; si lo necesita, el gestor le lee las preguntas sin interpretarlas.</li>
+        <li>El paciente devuelve la tableta, el gestor revisa, agrega observaciones si hace falta y guarda.</li>
+      </ol>
+      <div class="aviso alerta" style="max-width:780px"><strong>Si aparece «Sorry, unable to open the file at this time»:</strong> el navegador de la tableta tiene varias cuentas de Google abiertas. Deje solo la cuenta del hospital.</div>`;
   }
 
   window.addEventListener("hashchange", enrutar);

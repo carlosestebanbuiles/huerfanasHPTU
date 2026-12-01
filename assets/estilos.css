@@ -223,3 +223,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   border: 2px dashed var(--acento); background: var(--acento-suave); margin: 4px 0 8px; }
 .tarjeta.proponer .tenue { font-size: .92rem; }
 .indicador.nuevo { border-left: 4px solid var(--acento); }
+
+/* Tabla simple */
+.tabla { width: 100%; border-collapse: collapse; background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; margin: 8px 0 10px; }
+.tabla th, .tabla td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.tabla th { font-size: .85rem; color: var(--tenue); font-weight: 700; background: var(--fondo); }
+.tabla tr:last-child td { border-bottom: none; }

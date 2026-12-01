@@ -1,0 +1,35 @@
+# Captura del EQ-5D (calidad de vida)
+
+Aplicación web de Apps Script para que el gestor aplique el EQ-5D en una tableta. Las respuestas se guardan en una hoja del Drive institucional; nada pasa por GitHub ni por el portal.
+
+## Instalación (una vez, con la cuenta @hptu.org.co)
+
+1. En el Drive del hospital, crear una hoja de cálculo nueva llamada **Calidad de vida · EQ-5D**. Compartirla solo con el equipo del programa.
+2. En esa hoja: **Extensiones → Apps Script**. Nombrar el proyecto «Captura EQ-5D».
+3. En el editor:
+   - Reemplazar el contenido de `Código.gs` por `CalidadVida.gs`.
+   - Crear un archivo HTML llamado exactamente `CalidadVida` y pegar `CalidadVida.html`.
+   - En **Configuración del proyecto** (engranaje), activar «Mostrar el archivo de manifiesto appsscript.json». Volver al editor y reemplazar `appsscript.json` por el de esta carpeta.
+4. Guardar. En el selector de funciones elegir **configurar** y pulsar **Ejecutar**. Aceptar los permisos. Se crean las pestañas REGISTRO, TEXTOS, AUTORIZADOS y AJUSTES.
+5. **TEXTOS:** pegar en la columna C el texto oficial de la versión colombiana de EuroQol para cada versión y clave (título, instrucciones, las 5 dimensiones con sus 5 niveles, la escala visual y el cierre). Mientras falten textos de una versión, la aplicación no la deja usar.
+6. **AUTORIZADOS:** agregar el correo de cada gestor.
+7. **AJUSTES:** si se quiere verificar la historia clínica contra la cohorte, pegar en `COHORTE_ID` el ID de la hoja Consolidado (el mismo que usa la Consulta). La cuenta que implementa debe poder leerla.
+8. **Implementar → Nueva implementación → Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier usuario de hptu.org.co*. Copiar la URL.
+9. Pasar la URL para ponerla en `assets/config.js` (`CALIDAD_URL`) del portal.
+
+## Permisos que pide
+
+- Ver y editar **solo esta hoja** (`spreadsheets.currentonly`).
+- Leer hojas de cálculo (`spreadsheets.readonly`), para verificar la historia clínica en la cohorte sin poder modificarla.
+- Ver el correo de quien entra (`userinfo.email`), para el control de acceso y la columna «Gestor».
+
+## Qué guarda (pestaña REGISTRO)
+
+Fecha y hora, gestor, historia clínica, enfermedad del programa, enfermedad según la cohorte, edad, momento (ingreso, anual, otro), versión, modo de aplicación, quién responde, autorización de datos, nivel (1 a 5) de cada dimensión, perfil de 5 dígitos, EVA (0 a 100), duración en segundos, observaciones e identificador único.
+
+El índice de utilidad no se calcula en la aplicación: se calcula en el análisis con el conjunto de valores que se defina.
+
+## Antes de usarla con pacientes
+
+- Enviar a EuroQol las capturas de pantalla de la versión electrónica, si su licencia lo exige.
+- Hacer una prueba con una historia clínica ficticia y borrar la fila de REGISTRO después.

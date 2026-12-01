@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --tinta: #2A2640; --tenue: #625E78; --acento: #A8287A; --acento-suave: #F6E9F1;
+    --azul: #1A7590; --verde: #3A7D3E; --ambar: #8F5A0E; --rojo: #A33A3A;
+    --fondo: #F8F7FB; --superficie: #FFFFFF; --linea: #E3E0EA;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--tinta);
+    font: 17px/1.5 "Source Sans 3", "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  .franja { display: grid; grid-template-columns: repeat(4, 1fr); height: 4px; }
+  .franja span:nth-child(1) { background: #DF1995; } .franja span:nth-child(2) { background: #00B5E2; }
+  .franja span:nth-child(3) { background: #7AB929; } .franja span:nth-child(4) { background: #8E5BC9; }
+  header { background: var(--superficie); border-bottom: 1px solid var(--linea); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  header b { font-size: 1.05rem; } header small { color: var(--tenue); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 6px; } h2 { font-size: 1.2rem; margin: 24px 0 8px; }
+  .tenue { color: var(--tenue); }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; padding: 20px; margin: 14px 0; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input[type=text], input[type=number], select, textarea { width: 100%; font: inherit; padding: 12px; border: 1px solid #CFCADB; border-radius: 10px; background: #fff; color: var(--tinta); }
+  textarea { min-height: 90px; }
+  .fila { display: flex; gap: 10px; } .fila > * { flex: 1; }
+  button { font: inherit; font-weight: 700; border-radius: 12px; padding: 14px 22px; border: 1px solid var(--acento); background: var(--acento); color: #fff; cursor: pointer; min-height: 52px; }
+  button.secundario { background: var(--superficie); color: var(--acento); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .acciones { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; }
+  .aviso { border-radius: 10px; padding: 12px 14px; margin: 12px 0; background: #EEF6F9; border: 1px solid #CFE6EE; }
+  .aviso.alerta { background: #FBF3E6; border-color: #EBD3A8; } .aviso.error { background: #FBECEC; border-color: #EBC2C2; color: var(--rojo); }
+  .chk { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+  .chk input { width: 24px; height: 24px; margin-top: 2px; flex: none; }
+  /* Pantallas del paciente */
+  .paciente main { max-width: 820px; }
+  .paciente .pregunta { font-size: 1.35rem; font-weight: 700; margin: 8px 0 18px; }
+  .opcion { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; background: var(--superficie); color: var(--tinta);
+    border: 2px solid var(--linea); border-radius: 14px; padding: 18px; margin: 10px 0; font-size: 1.15rem; font-weight: 400; min-height: 64px; }
+  .opcion .punto { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #9E98B0; flex: none; }
+  .opcion[aria-checked=true] { border-color: var(--acento); background: var(--acento-suave); }
+  .opcion[aria-checked=true] .punto { border: 8px solid var(--acento); }
+  .progreso { height: 6px; background: var(--linea); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .progreso div { height: 100%; background: var(--acento); }
+  /* EVA vertical */
+  .eva-zona { display: flex; gap: 28px; align-items: center; justify-content: center; margin-top: 10px; }
+  .eva-caja { border: 2px solid var(--tinta); border-radius: 8px; padding: 10px 14px; text-align: center; min-width: 120px; }
+  .eva-caja b { display: block; font-size: 2rem; }
+  .eva { position: relative; width: 120px; height: min(62vh, 560px); touch-action: none; cursor: pointer; }
+  .eva .eje { position: absolute; left: 58px; top: 0; bottom: 0; width: 4px; background: var(--tinta); }
+  .eva .marca { position: absolute; height: 2px; background: var(--tinta); }
+  .eva .num { position: absolute; left: 0; width: 44px; text-align: right; font-size: .85rem; transform: translateY(-50%); }
+  .eva .cursor { position: absolute; left: 34px; width: 52px; height: 6px; background: var(--acento); border-radius: 3px; transform: translateY(-50%); display: none; }
+  .eva-rotulo { text-align: center; max-width: 240px; margin: 0 auto 6px; font-weight: 600; }
+  .oculto { display: none !important; }
+  .cargando { opacity: .6; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="franja"><span></span><span></span><span></span><span></span></div>
+<header id="cab"><div><b>Calidad de vida · EQ-5D</b><br><small>Programa de Enfermedades Huérfanas · HPTU</small></div><small id="gestor"></small></header>
+<main id="app"><p class="tenue">Cargando…</p></main>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const llamar = (fn, ...args) => new Promise((ok, mal) => google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args));
+const app = $("#app");
+let INI = null;
+let A = null; // aplicación en curso
+const DIM = 5, NIV = 5;
+const NOMBRES_DIM = ["Movilidad", "Autocuidado", "Actividades habituales", "Dolor / malestar", "Ansiedad / depresión"];
+
+function error(e) {
+  const m = (e && e.message) || String(e);
+  app.innerHTML = `<div class="aviso error"><b>No se pudo continuar.</b><br>${esc(m)}</div>
+    <button onclick="location.reload()">Volver a intentar</button>`;
+}
+
+function versionSugerida(edad, responde) {
+  const proxy = responde === "Cuidador (proxy)";
+  if (edad === "" || edad == null || isNaN(edad)) return proxy ? "5L-PROXY" : "5L";
+  if (edad >= INI.edadAdulto) return proxy ? "5L-PROXY" : "5L";
+  if (edad >= INI.edadY) return proxy ? "Y5L-PROXY" : "Y5L";
+  return "Y5L-PROXY";
+}
+
+// ---------------- Pantalla del gestor ----------------
+function pantallaGestor(previo) {
+  document.body.classList.remove("paciente");
+  $("#cab").classList.remove("oculto");
+  const p = previo || {};
+  const opts = (l, v) => l.map((x) => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
+  const vers = Object.entries(INI.versiones).map(([k, v]) =>
+    `<option value="${k}" ${v.faltan ? "disabled" : ""}>${esc(v.nombre)}${v.faltan ? " · faltan textos" : ""}</option>`).join("");
+  const sinTextos = Object.values(INI.versiones).every((v) => v.faltan);
+  app.innerHTML = `
+    <h1>Nueva aplicación</h1>
+    <p class="tenue">Complete estos datos antes de entregar la tableta. El paciente no verá esta pantalla.</p>
+    ${sinTextos ? `<div class="aviso alerta"><b>Faltan los textos oficiales.</b> Péguelos en la pestaña TEXTOS de la hoja «Calidad de vida · EQ-5D» para habilitar las versiones.</div>` : ""}
+    <div class="tarjeta">
+      <label for="hc">Historia clínica</label>
+      <div class="fila"><input id="hc" type="text" inputmode="numeric" autocomplete="off" value="${esc(p.hc || "")}">
+        <button type="button" class="secundario" id="buscar" style="flex:0 0 auto">Buscar</button></div>
+      <div id="info"></div>
+      <label for="enf">Enfermedad del programa</label>
+      <select id="enf"><option value="">Seleccione…</option>${opts(INI.enfermedades, p.enfermedad)}</select>
+      <div class="fila">
+        <div><label for="edad">Edad (años)</label><input id="edad" type="number" min="0" max="120" value="${esc(p.edad ?? "")}"></div>
+        <div><label for="momento">Momento</label><select id="momento"><option value="">Seleccione…</option>${opts(INI.momentos, p.momento)}</select></div>
+      </div>
+      <div class="fila">
+        <div><label for="responde">Quién responde</label><select id="responde">${opts(["Paciente", "Cuidador (proxy)"], p.responde || "Paciente")}</select></div>
+        <div><label for="modo">Modo de aplicación</label><select id="modo">${opts(["Autodiligenciado en la tableta", "Asistido: el gestor lee las preguntas"], p.modo)}</select></div>
+      </div>
+      <label for="version">Versión</label>
+      <select id="version">${vers}</select>
+      <p class="tenue" id="ayudaVersion" style="margin:6px 0 0;font-size:.92rem"></p>
+      <label class="chk"><input type="checkbox" id="autorizacion"> <span>El paciente (o su representante) autorizó el tratamiento de sus datos para este programa.</span></label>
+    </div>
+    <div class="acciones"><span></span><button id="empezar">Entregar la tableta</button></div>`;
+  const ajustarVersion = () => {
+    const e = $("#edad").value === "" ? "" : Number($("#edad").value);
+    const v = versionSugerida(e, $("#responde").value);
+    if (!INI.versiones[v].faltan) $("#version").value = v;
+    $("#ayudaVersion").textContent = `Sugerida por edad y por quién responde: ${INI.versiones[v].nombre}. Puede cambiarla si el caso lo amerita.`;
+  };
+  $("#edad").addEventListener("input", ajustarVersion);
+  $("#responde").addEventListener("change", ajustarVersion);
+  ajustarVersion();
+  if (p.version && !INI.versiones[p.version].faltan) $("#version").value = p.version;
+  $("#buscar").addEventListener("click", buscar);
+  $("#hc").addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); });
+  $("#empezar").addEventListener("click", empezar);
+}
+
+async function buscar() {
+  const hc = $("#hc").value.trim();
+  if (!hc) return;
+  const info = $("#info");
+  info.innerHTML = `<p class="tenue">Buscando…</p>`;
+  try {
+    const r = await llamar("buscarHistoria", hc);
+    let html = "";
+    if (r.encontrado === true) {
+      html += `<div class="aviso">En la cohorte: <b>${esc(r.enfermedad || "sin enfermedad registrada")}</b>${r.edad !== "" ? ` · ${esc(r.edad)} años` : ""}.</div>`;
+      if (r.edad !== "") { $("#edad").value = r.edad; $("#edad").dispatchEvent(new Event("input")); }
+      A = Object.assign(A || {}, { enfermedadCohorte: r.enfermedad || "" });
+    } else if (r.encontrado === false) {
+      html += `<div class="aviso alerta">No encontré esa historia en la cohorte. Verifique el número; si es correcto, puede continuar.</div>`;
+    }
+    const lim = Date.now() - INI.dias * 86400000;
+    const recientes = (r.previas || []).filter((x) => new Date(x.fecha).getTime() > lim);
+    if (recientes.length) html += `<div class="aviso alerta">Ya hay ${recientes.length} aplicación(es) en los últimos ${INI.dias} días: ` +
+      recientes.map((x) => `${esc(String(x.fecha).slice(0, 10))} (${esc(x.momento)})`).join(", ") + `.</div>`;
+    else if ((r.previas || []).length) html += `<p class="tenue" style="font-size:.92rem">Aplicaciones anteriores: ` +
+      r.previas.map((x) => `${esc(String(x.fecha).slice(0, 10))} (${esc(x.momento)})`).join(", ") + `.</p>`;
+    info.innerHTML = html;
+  } catch (e) { info.innerHTML = `<div class="aviso error">${esc(e.message || e)}</div>`; }
+}
+
+async function empezar() {
+  const d = {
+    hc: $("#hc").value.trim(), enfermedad: $("#enf").value, edad: $("#edad").value,
+    momento: $("#momento").value, responde: $("#responde").value, modo: $("#modo").value,
+    version: $("#version").value, autorizacion: $("#autorizacion").checked
+  };
+  const falta = [!d.hc && "historia clínica", !d.enfermedad && "enfermedad", !d.momento && "momento",
+    !d.version && "versión", !d.autorizacion && "autorización de datos"].filter(Boolean);
+  if (falta.length) { alerta("Falta: " + falta.join(", ") + "."); return; }
+  app.classList.add("cargando");
+  try {
+    const textos = await llamar("textosVersion", d.version);
+    A = Object.assign({ enfermedadCohorte: (A && A.enfermedadCohorte) || "" }, d,
+      { textos, respuestas: Array(DIM).fill(null), eva: null, inicio: Date.now() });
+    app.classList.remove("cargando");
+    pantallaPaciente(0);
+  } catch (e) { app.classList.remove("cargando"); alerta(e.message || e); }
+}
+
+function alerta(m) {
+  let el = $("#alerta");
+  if (!el) { el = document.createElement("div"); el.id = "alerta"; el.className = "aviso error"; app.prepend(el); }
+  el.textContent = m; window.scrollTo(0, 0);
+}
+
+// ---------------- Pantallas del paciente ----------------
+// paso 0: instrucciones · 1..5: dimensiones · 6: EVA · 7: cierre
+function pantallaPaciente(paso) {
+  document.body.classList.add("paciente");
+  $("#cab").classList.add("oculto");
+  const t = A.textos;
+  const total = DIM + 2;
+  const barra = `<div class="progreso"><div style="width:${Math.round(paso / total * 100)}%"></div></div>`;
+  if (paso === 0) {
+    app.innerHTML = `${barra}<h1>${esc(t.titulo)}</h1><div class="tarjeta" style="white-space:pre-line;font-size:1.15rem">${esc(t.instrucciones)}</div>
+      <div class="acciones"><button class="secundario" id="atras">Volver</button><button id="sig">Comenzar</button></div>`;
+    $("#atras").onclick = () => pantallaGestor(A);
+    $("#sig").onclick = () => pantallaPaciente(1);
+  } else if (paso <= DIM) {
+    const d = paso, val = A.respuestas[d - 1];
+    app.innerHTML = `${barra}<div class="pregunta">${esc(t["d" + d + "_titulo"])}</div>
+      <div role="radiogroup">${Array.from({ length: NIV }, (_, i) => i + 1).map((n) =>
+        `<button type="button" class="opcion" role="radio" aria-checked="${val === n}" data-n="${n}"><span class="punto"></span><span>${esc(t["d" + d + "_n" + n])}</span></button>`).join("")}</div>
+      <div class="acciones"><button class="secundario" id="atras">Atrás</button><button id="sig" ${val ? "" : "disabled"}>Siguiente</button></div>`;
+    app.querySelectorAll(".opcion").forEach((b) => b.onclick = () => {
+      A.respuestas[d - 1] = Number(b.dataset.n);
+      app.querySelectorAll(".opcion").forEach((x) => x.setAttribute("aria-checked", x === b));
+      $("#sig").disabled = false;
+    });
+    $("#atras").onclick = () => pantallaPaciente(paso - 1);
+    $("#sig").onclick = () => pantallaPaciente(paso + 1);
+  } else if (paso === DIM + 1) {
+    app.innerHTML = `${barra}<div class="tarjeta" style="white-space:pre-line;font-size:1.08rem">${esc(t.eva_instrucciones)}</div>
+      <div class="eva-zona">
+        <div><div class="eva-caja">${esc(t.eva_hoy)}<b id="evaValor">${A.eva ?? "—"}</b></div>
+          <div class="fila" style="margin-top:10px"><button type="button" class="secundario" id="evaMenos" aria-label="Bajar 1">−</button><button type="button" class="secundario" id="evaMas" aria-label="Subir 1">+</button></div></div>
+        <div><div class="eva-rotulo">${esc(t.eva_superior)}</div><div class="eva" id="eva"></div><div class="eva-rotulo" style="margin-top:6px">${esc(t.eva_inferior)}</div></div>
+      </div>
+      <div class="acciones"><button class="secundario" id="atras">Atrás</button><button id="sig" ${A.eva == null ? "disabled" : ""}>Siguiente</button></div>`;
+    dibujarEva($("#eva"));
+    $("#atras").onclick = () => pantallaPaciente(DIM);
+    $("#sig").onclick = () => pantallaPaciente(DIM + 2);
+  } else {
+    app.innerHTML = `${barra}<div class="tarjeta" style="white-space:pre-line;font-size:1.2rem;text-align:center">${esc(t.cierre)}</div>
+      <p class="tenue" style="text-align:center">Por favor devuelva la tableta.</p>
+      <div class="acciones"><button class="secundario" id="atras">Atrás</button><button id="sig">Soy el gestor</button></div>`;
+    $("#atras").onclick = () => pantallaPaciente(DIM + 1);
+    $("#sig").onclick = pantallaCierre;
+  }
+  window.scrollTo(0, 0);
+}
+
+function dibujarEva(el) {
+  const alto = el.clientHeight;
+  let html = `<div class="eje"></div>`;
+  for (let v = 0; v <= 100; v += 5) {
+    const y = alto - (v / 100) * alto, largo = v % 10 === 0 ? 34 : 18;
+    html += `<div class="marca" style="top:${y - 1}px;left:${60 - largo / 2 + 2}px;width:${largo}px"></div>`;
+    if (v % 10 === 0) html += `<div class="num" style="top:${y}px">${v}</div>`;
+  }
+  html += `<div class="cursor" id="evaCursor"></div>`;
+  el.innerHTML = html;
+  const cursor = $("#evaCursor");
+  const pintar = () => {
+    if (A.eva == null) return;
+    cursor.style.display = "block";
+    cursor.style.top = (alto - (A.eva / 100) * alto) + "px";
+    $("#evaValor").textContent = A.eva;
+    $("#sig").disabled = false;
+  };
+  const fijar = (ev) => {
+    const r = el.getBoundingClientRect();
+    const y = Math.min(Math.max(ev.clientY - r.top, 0), alto);
+    A.eva = Math.round(100 - (y / alto) * 100);
+    pintar();
+  };
+  let activo = false;
+  const paso = (d) => { A.eva = Math.min(100, Math.max(0, (A.eva == null ? 50 : A.eva) + d)); pintar(); };
+  $("#evaMenos").onclick = () => paso(-1);
+  $("#evaMas").onclick = () => paso(1);
+  el.addEventListener("pointerdown", (e) => { activo = true; el.setPointerCapture(e.pointerId); fijar(e); });
+  el.addEventListener("pointermove", (e) => { if (activo) fijar(e); });
+  el.addEventListener("pointerup", () => { activo = false; });
+  pintar();
+}
+
+// ---------------- Cierre (gestor) ----------------
+function pantallaCierre() {
+  document.body.classList.remove("paciente");
+  $("#cab").classList.remove("oculto");
+  const perfil = A.respuestas.join("");
+  app.innerHTML = `
+    <h1>Revisar y guardar</h1>
+    <div class="tarjeta">
+      <p style="margin:0">Historia <b>${esc(A.hc)}</b> · ${esc(A.enfermedad)} · ${esc(A.momento)}<br>
+      <span class="tenue">${esc(INI.versiones[A.version].nombre)} · ${esc(A.modo)} · responde: ${esc(A.responde)}</span></p>
+      <p style="margin:12px 0 0">Perfil <b>${esc(perfil)}</b> · EVA <b>${esc(A.eva)}</b></p>
+      <p class="tenue" style="font-size:.9rem;margin:4px 0 0">${NOMBRES_DIM.map((n, i) => `${n}: ${A.respuestas[i]}`).join(" · ")}</p>
+      <label for="obs">Observaciones (opcional)</label>
+      <textarea id="obs" placeholder="Por ejemplo: necesitó ayuda para leer, se interrumpió, etc."></textarea>
+    </div>
+    <div class="acciones"><button class="secundario" id="volver">Volver a las preguntas</button><button id="guardar">Guardar</button></div>`;
+  $("#volver").onclick = () => pantallaPaciente(1);
+  $("#guardar").onclick = async () => {
+    app.classList.add("cargando");
+    try {
+      const r = await llamar("guardar", {
+        hc: A.hc, enfermedad: A.enfermedad, enfermedadCohorte: A.enfermedadCohorte, edad: A.edad,
+        momento: A.momento, version: A.version, modo: A.modo, responde: A.responde, autorizacion: A.autorizacion,
+        respuestas: A.respuestas, eva: A.eva, duracion: Math.round((Date.now() - A.inicio) / 1000),
+        observaciones: $("#obs").value.trim()
+      });
+      A = null;
+      app.classList.remove("cargando");
+      app.innerHTML = `<div class="aviso"><b>Guardado.</b> Perfil ${esc(r.perfil)}.</div>
+        <button id="nueva">Nueva aplicación</button>`;
+      $("#nueva").onclick = () => pantallaGestor();
+    } catch (e) { app.classList.remove("cargando"); alerta(e.message || e); }
+  };
+}
+
+window.addEventListener("beforeunload", (e) => { if (A && A.respuestas && A.respuestas.some((x) => x)) { e.preventDefault(); e.returnValue = ""; } });
+
+llamar("inicio").then((r) => { INI = r; $("#gestor").textContent = r.gestor; pantallaGestor(); }).catch(error);
+</script>
+</body>
+</html>
