@@ -20,9 +20,8 @@ const VERSIONES = {
   '5L-ENTREV': { nombre: 'EQ-5D-5L · adultos, lo aplica el entrevistador', niveles: 5, entrevista: true },
   '5L-PROXY': { nombre: 'EQ-5D-5L · proxy 1 (cuidador de un adulto)', niveles: 5 },
   'Y3L': { nombre: 'EQ-5D-Y-3L · niños y adolescentes, autodiligenciado', niveles: 3 },
-  'Y3L-PROXY': { nombre: 'EQ-5D-Y-3L · proxy 1 (cuidador de un niño)', niveles: 3 },
-  'Y5L': { nombre: 'EQ-5D-Y-5L · niños y adolescentes, autodiligenciado', niveles: 5 },
-  'Y5L-PROXY': { nombre: 'EQ-5D-Y-5L · proxy 1 (cuidador de un niño)', niveles: 5 }
+  'Y3L-PROXY': { nombre: 'EQ-5D-Y-3L · proxy 1 (cuidador de un niño)', niveles: 3 }
+  // El EQ-5D-Y-5L no tiene versión en español para Colombia (nov. 2026). Si sale, agregar 'Y5L' y 'Y5L-PROXY' con niveles: 5.
 };
 const DIMENSIONES = [['MOBILITY', 'MB'], ['SELF-CARE', 'SC'], ['USUAL ACTIVITIES', 'UA'], ['PAIN / DISCOMFORT', 'PD'], ['ANXIETY / DEPRESSION', 'AD']];
 
@@ -54,7 +53,7 @@ const AJUSTES_INICIALES = [
   ['MOMENTOS', 'Ingreso al programa|Anual|Otro', 'Lista separada por |'],
   ['EDAD_MIN_ADULTO', 16, 'Desde esta edad se ofrece la versión de adultos'],
   ['EDAD_MIN_Y_AUTO', 8, 'Desde esta edad (y hasta antes de la de adultos) el niño responde la versión Y'],
-  ['VERSION_Y', 'Y3L', 'Versión Y que se sugiere: Y3L o Y5L (cuando estén sus textos)'],
+  ['VERSION_Y', 'Y3L', 'Versión Y que se sugiere a los niños'],
   ['DIAS_DUPLICADO', 30, 'Aviso si la misma historia y momento se registraron hace menos de estos días'],
   ['COHORTE_ID', '', 'Opcional: ID de la hoja de la cohorte (Consolidado) para verificar la historia clínica'],
   ['COHORTE_PESTANA', 'Consolidado', ''],
