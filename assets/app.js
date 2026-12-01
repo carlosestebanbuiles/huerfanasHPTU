@@ -543,11 +543,11 @@
     const conectado = !!CFG.CALIDAD_URL;
     app.innerHTML = `
       <h1>Calidad de vida</h1>
-      <p class="lead">El programa mide la calidad de vida relacionada con la salud con el EQ-5D, en una primera medición y luego cada año, en todas las enfermedades. Con esa medición se calculan los indicadores transversales TRA-01 (cobertura de la medición anual) y TRA-02 (cambio en la calidad de vida).</p>
+      <p class="lead">El programa mide la calidad de vida relacionada con la salud con el EQ-5D, en una primera medición y luego cada año, en todas las enfermedades. Con esa medición se calculan los indicadores transversales TRA-01 (cobertura de la medición anual) y TRA-02 (cambio en la calidad de vida). En la misma visita se puede aplicar la encuesta de experiencia de la atención CG-CAHPS 3.1, en su versión para adultos o para padres de niños.</p>
       <div class="tarjeta" style="max-width:640px">
         <span class="etiqueta"><span class="ic c-verde" style="width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center">${IC.corazon}</span>Para gestores · cuentas @hptu.org.co autorizadas</span>
-        <h3 style="margin-top:6px">Captura del EQ-5D en tableta</h3>
-        <p>El gestor busca a la persona por su documento y entrega la tableta: el paciente responde una pregunta por pantalla y marca su salud de hoy en la escala visual.</p>
+        <h3 style="margin-top:6px">Captura del EQ-5D y del CAHPS en tableta</h3>
+        <p>El gestor busca a la persona por su documento y entrega la tableta: el paciente responde una pregunta por pantalla, marca su salud de hoy en la escala visual y, si se aplica, sigue con la encuesta de experiencia.</p>
         <p style="margin-top:14px">${conectado
           ? `<a class="boton" href="${esc(CFG.CALIDAD_URL)}" target="_blank" rel="noopener">Abrir la captura →</a>`
           : '<span class="chip temporal">Aún no está conectada</span>'}</p>
@@ -566,12 +566,22 @@
         </tbody>
       </table>
       <p class="tenue" style="max-width:780px">La aplicación sugiere la versión según la edad y quién responde; el gestor puede cambiarla. Se usan las versiones oficiales para Colombia, con licencia de EuroQol para el programa.</p>
+      <h2>Experiencia de la atención (PREM)</h2>
+      <table class="tabla" style="max-width:780px">
+        <thead><tr><th>Paciente</th><th>Encuesta</th></tr></thead>
+        <tbody>
+          <tr><td>18 años o más</td><td>CG-CAHPS 3.1 adultos, en español (hasta 32 preguntas)</td></tr>
+          <tr><td>Menores de 18 años</td><td>CG-CAHPS 3.1 niños, en español (hasta 40 preguntas); responde el padre, la madre o el acudiente</td></tr>
+        </tbody>
+      </table>
+      <p class="tenue" style="max-width:780px">Es el cuestionario de la AHRQ (de dominio público), con sus saltos automáticos: cada persona ve solo las preguntas que le aplican. Las respuestas son confidenciales: el gestor no las ve en la tableta y se guardan aparte, ligadas a la aplicación y no al documento.</p>
       <h2>Cómo se aplica</h2>
       <ol class="pasos">
         <li>El gestor entra con su cuenta del hospital y escribe el documento de identidad; la aplicación busca a la persona en la cohorte, trae su edad, preselecciona la enfermedad y sugiere el momento: primera medición si no tiene aplicaciones previas, anual si ya tiene.</li>
         <li>Confirma la enfermedad y el momento, indica quién responde y confirma la autorización de tratamiento de datos.</li>
         <li>Entrega la tableta. El paciente responde las cinco preguntas y la escala visual de 0 a 100; si lo necesita, el gestor le lee las preguntas sin interpretarlas.</li>
-        <li>El paciente devuelve la tableta, el gestor revisa, agrega observaciones si hace falta y guarda.</li>
+        <li>Si se marcó la encuesta de experiencia, al terminar el EQ-5D el paciente (o el acudiente) sigue con el CAHPS en la misma tableta.</li>
+        <li>El paciente devuelve la tableta, el gestor revisa, agrega observaciones si hace falta y guarda. Del CAHPS solo ve si quedó completa.</li>
       </ol>
       <div class="aviso alerta" style="max-width:780px"><strong>Si aparece «Sorry, unable to open the file at this time»:</strong> el navegador de la tableta tiene varias cuentas de Google abiertas. Deje solo la cuenta del hospital.</div>`;
   }

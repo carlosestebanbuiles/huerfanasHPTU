@@ -57,6 +57,14 @@
   .instruccion { font-size: 1.1rem; margin: 0 0 14px; }
   .derechos { font-size: .78rem; color: var(--tenue); text-align: center; margin-top: 28px; }
   .cuest-titulo { text-align: center; } .cuest-titulo h1 { font-size: 1.8rem; }
+  .escala { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; }
+  .escala .opcion { justify-content: center; padding: 14px 0; font-weight: 700; }
+  .escala .opcion .punto { display: none; }
+  .escala-rotulos { display: flex; justify-content: space-between; font-size: .9rem; color: var(--tenue); margin-top: 4px; }
+  .rejilla td { padding: 8px 6px; } .rejilla td:first-child { font-size: 1.1rem; padding-right: 18px; }
+  .rejilla .opcion { min-height: 52px; padding: 10px 16px; margin: 0; }
+  .etiqueta-prof { border: 2px solid var(--tinta); border-radius: 8px; padding: 12px 16px; margin: 12px 0; font-weight: 700; font-size: 1.15rem; text-align: center; }
+  .seccion { font-size: .9rem; text-transform: uppercase; letter-spacing: .04em; color: var(--acento); font-weight: 700; margin: 4px 0 8px; }
   .oculto { display: none !important; }
   .cargando { opacity: .6; pointer-events: none; }
 </style>
@@ -137,6 +145,12 @@ function pantallaGestor(previo) {
         <input id="nombre" type="text" autocomplete="off" placeholder="Por ejemplo: Sr. Pérez o Laura" value="${esc(p.nombrePaciente || "")}">
         <p class="tenue" style="margin:6px 0 0;font-size:.92rem">La versión para cuidadores lo pide en el texto. Solo se muestra en pantalla; no se guarda.</p>
       </div>
+      ${INI.cahps ? `
+      <div class="tarjeta" style="margin:16px 0 0;padding:14px 16px;background:var(--fondo)">
+        <label class="chk" style="margin:0"><input type="checkbox" id="cahps" ${p.conCahps === false ? "" : "checked"}> <span><b>Aplicar también la encuesta de experiencia (CAHPS)</b> después del EQ-5D. El gestor no verá las respuestas.</span></label>
+        <label for="profesional">Profesional o equipo sobre el que se pregunta</label>
+        <input id="profesional" type="text" autocomplete="off" value="${esc(p.profesional || INI.cahpsProfesional)}">
+      </div>` : ""}
       <label class="chk"><input type="checkbox" id="autorizacion" ${p.autorizacion ? "checked" : ""}> <span>El paciente (o su representante) autorizó el tratamiento de sus datos para este programa.</span></label>
     </div>
     <div class="acciones"><span></span><button id="empezar">Entregar la tableta</button></div>`;
@@ -217,8 +231,17 @@ async function empezar() {
   try {
     const textos = await llamar("textosVersion", d.version);
     const v = INI.versiones[d.version];
+    d.conCahps = !!(INI.cahps && $("#cahps") && $("#cahps").checked);
+    d.profesional = INI.cahps && $("#profesional") ? $("#profesional").value.trim() : "";
+    let cahps = null;
+    if (d.conCahps) {
+      const edadN = d.edad === "" ? null : Number(d.edad);
+      const cv = edadN != null && edadN < INI.cahpsEdadAdulto ? "nino" : "adulto";
+      const def = await llamar("cahpsDef", cv);
+      cahps = { version: cv, def, preguntas: def.filter((b) => b.t === "q"), profesional: d.profesional || INI.cahpsProfesional, respuestas: {}, hist: [], completa: false };
+    }
     A = Object.assign({ enfermedadCohorte: (A && A.enfermedadCohorte) || "" }, d,
-      { textos, niveles: v.niveles, entrevista: v.entrevista, respuestas: Array(DIM.length).fill(null), eva: null, inicio: Date.now() });
+      { textos, niveles: v.niveles, entrevista: v.entrevista, respuestas: Array(DIM.length).fill(null), eva: null, inicio: Date.now(), cahps });
     app.classList.remove("cargando");
     pantallaPaciente(0);
   } catch (e) { app.classList.remove("cargando"); alerta(e.message || e); }
@@ -299,14 +322,17 @@ function pantallaPaciente(paso) {
     $("#atras").onclick = () => pantallaPaciente(DIM.length);
     $("#sig").onclick = () => {
       if (A.eva == null) { $("#vacio").innerHTML = `<div class="aviso error">${tx("Error message")}</div>`; return; }
-      pantallaPaciente(DIM.length + 2);
+      if (A.cahps) { A.cahps.hist = []; pantallaCahpsIntro(); } else pantallaPaciente(DIM.length + 2);
     };
   } else {
     app.innerHTML = `${barra}<div class="tarjeta" style="font-size:1.2rem;text-align:center">
         ${A.entrevista ? tx("Thank You Note") : "Gracias."}</div>
       <p class="tenue" style="text-align:center">Por favor devuelva la tableta.</p>
       <div class="acciones"><button class="secundario" id="atras">${ANT}</button><button id="sig">Soy el gestor</button></div>${pie}`;
-    $("#atras").onclick = () => pantallaPaciente(DIM.length + 1);
+    $("#atras").onclick = () => {
+      if (A.cahps && A.cahps.ultima != null) { A.cahps.completa = false; pantallaCahps(A.cahps.ultima, true); }
+      else pantallaPaciente(DIM.length + 1);
+    };
     $("#sig").onclick = pantallaCierre;
   }
   window.scrollTo(0, 0);
@@ -346,6 +372,113 @@ function dibujarEva(el) {
   pintar();
 }
 
+
+// ---------------- Encuesta de experiencia (CAHPS 3.1) ----------------
+function pantallaCahpsIntro() {
+  const c = A.cahps;
+  app.innerHTML = `<div class="progreso"><div style="width:0%"></div></div>
+    <div class="tarjeta" style="font-size:1.15rem">
+      <p style="margin-top:0"><b>Ahora unas preguntas sobre ${c.version === "nino" ? "la atención que ha recibido su niño o niña" : "la atención que ha recibido"}.</b></p>
+      <p>${c.version === "nino" ? "Las debe responder el padre, la madre o el acudiente." : "Si necesita ayuda para leerlas, puede pedirla."} No hay respuestas correctas ni incorrectas.</p>
+      <p style="margin-bottom:0">Sus respuestas son confidenciales: el personal que lo atiende no las verá en esta pantalla y solo se usan agrupadas para mejorar el programa.</p>
+    </div>
+    <div class="acciones"><button class="secundario" id="atras">Anterior</button><button id="sig">Comenzar</button></div>`;
+  $("#atras").onclick = () => pantallaPaciente(DIM.length + 1);
+  $("#sig").onclick = () => pantallaCahps(0);
+  window.scrollTo(0, 0);
+}
+
+// Textos de sección y notas que van antes de la pregunta i
+function previosCahps(i) {
+  const def = A.cahps.def, q = A.cahps.preguntas[i];
+  const pos = def.indexOf(q);
+  let j = pos - 1; const out = [];
+  while (j >= 0 && def[j].t !== "q") { out.unshift(def[j]); j--; }
+  return out.map((b) => b.t === "sec" ? `<div class="seccion">${esc(b.texto)}</div>` : `<p class="instruccion">${esc(b.texto)}</p>`).join("");
+}
+
+function pantallaCahps(i, volviendo) {
+  const c = A.cahps, q = c.preguntas[i], k = String(q.n);
+  c.ultima = i;
+  const total = c.preguntas.length;
+  const barra = `<div class="progreso"><div style="width:${Math.round(i / total * 100)}%"></div></div>`;
+  let cuerpo = "";
+  const val = c.respuestas[k];
+  if (q.tipo === "rejilla") {
+    cuerpo = `<table class="rejilla">${q.filas.map((f) => {
+      const v = c.respuestas[k + f.k];
+      return `<tr><td>${esc(f.texto)}</td>${[[1, "Sí"], [2, "No"]].map(([cod, t]) =>
+        `<td><button type="button" class="opcion" role="radio" data-f="${f.k}" data-c="${cod}" aria-checked="${v === cod}"><span class="punto"></span><span>${t}</span></button></td>`).join("")}</tr>`;
+    }).join("")}</table>`;
+  } else if (q.tipo === "escala") {
+    cuerpo = `<div class="escala">${q.opciones.map((o) => `<button type="button" class="opcion" data-c="${o.c}" aria-checked="${val === o.c}"><span class="punto"></span><span>${o.c}</span></button>`).join("")}</div>
+      <div class="escala-rotulos"><span>${esc(q.opciones[0].texto.replace(/^0\s*/, ""))}</span><span>${esc(q.opciones[q.opciones.length - 1].texto.replace(/^10\s*/, ""))}</span></div>`;
+  } else if (q.tipo === "edad") {
+    cuerpo = `<button type="button" class="opcion" data-c="0" aria-checked="${val === 0}"><span class="punto"></span><span>${esc(q.opciones[0].texto)}</span></button>
+      <label for="anos">${esc(q.opciones[1].texto)}</label><input id="anos" type="number" min="1" max="17" value="${typeof val === "number" && val > 0 ? val : ""}">`;
+  } else {
+    const multi = q.tipo === "multiple";
+    cuerpo = q.opciones.map((o) => {
+      const on = multi ? Array.isArray(val) && val.includes(o.c) : val === o.c;
+      return `<button type="button" class="opcion" role="${multi ? "checkbox" : "radio"}" data-c="${o.c}" aria-checked="${on}"><span class="punto" ${multi ? 'style="border-radius:6px"' : ""}></span><span>${esc(o.texto)}</span></button>`;
+    }).join("");
+  }
+  app.innerHTML = `${barra}${previosCahps(i)}
+    <div class="pregunta">${q.n}. ${esc(q.texto)}</div>
+    ${q.etiqueta ? `<div class="etiqueta-prof">${esc(c.profesional)}</div>` : ""}
+    ${q.texto2 ? `<div class="pregunta" style="margin-top:0">${esc(q.texto2)}</div>` : ""}
+    <div>${cuerpo}</div><div id="vacio"></div>
+    <div class="acciones"><button class="secundario" id="atras">Anterior</button><button id="sig">Siguiente</button></div>`;
+
+  app.querySelectorAll(".opcion").forEach((b) => b.onclick = () => {
+    const cod = Number(b.dataset.c);
+    if (q.tipo === "rejilla") {
+      c.respuestas[k + b.dataset.f] = cod;
+      app.querySelectorAll(`.opcion[data-f="${b.dataset.f}"]`).forEach((x) => x.setAttribute("aria-checked", x === b));
+    } else if (q.tipo === "multiple") {
+      const l = Array.isArray(c.respuestas[k]) ? c.respuestas[k] : [];
+      const n = l.includes(cod) ? l.filter((x) => x !== cod) : l.concat(cod).sort((a, b) => a - b);
+      if (n.length) c.respuestas[k] = n; else delete c.respuestas[k];
+      b.setAttribute("aria-checked", n.includes(cod));
+    } else {
+      c.respuestas[k] = cod;
+      app.querySelectorAll(".opcion").forEach((x) => x.setAttribute("aria-checked", x === b));
+      if (q.tipo === "edad") $("#anos").value = "";
+    }
+    $("#vacio").innerHTML = "";
+  });
+  if (q.tipo === "edad") $("#anos").addEventListener("input", (e) => {
+    const n = parseInt(e.target.value, 10);
+    if (n > 0) { c.respuestas[k] = n; app.querySelectorAll(".opcion").forEach((x) => x.setAttribute("aria-checked", false)); }
+  });
+
+  $("#atras").onclick = () => {
+    if (c.hist.length) pantallaCahps(c.hist.pop(), true);
+    else pantallaCahpsIntro();
+  };
+  $("#sig").onclick = () => {
+    const respondida = q.tipo === "rejilla" ? q.filas.every((f) => c.respuestas[k + f.k] != null) : c.respuestas[k] != null;
+    if (!respondida) { $("#vacio").innerHTML = `<div class="aviso error">Por favor responda esta pregunta para continuar.</div>`; return; }
+    let destino = i + 1;
+    if (q.tipo === "unica") {
+      const op = q.opciones.find((o) => o.c === c.respuestas[k]);
+      if (op && op.salto === "fin") destino = total;
+      else if (op && op.salto) destino = c.preguntas.findIndex((x) => x.n === op.salto);
+    }
+    // Las preguntas que se saltan no deben conservar respuestas de un recorrido anterior
+    for (let j = i + 1; j < destino; j++) {
+      const n = String(c.preguntas[j].n);
+      Object.keys(c.respuestas).forEach((r) => { if (r === n || (r.startsWith(n) && /[a-z]$/.test(r) && r.slice(0, -1) === n)) delete c.respuestas[r]; });
+    }
+    c.hist.push(i);
+    if (destino >= total) {
+      c.completa = true;
+      pantallaPaciente(DIM.length + 2);
+    } else pantallaCahps(destino);
+  };
+  window.scrollTo(0, 0);
+}
+
 // ---------------- Cierre (gestor) ----------------
 function pantallaCierre() {
   document.body.classList.remove("paciente");
@@ -358,6 +491,7 @@ function pantallaCierre() {
       <span class="tenue">${esc(INI.versiones[A.version].nombre)} · ${esc(A.modo)} · responde: ${esc(A.responde)}</span></p>
       <p style="margin:12px 0 0">Perfil <b>${esc(perfil)}</b> · EVA <b>${esc(A.eva)}</b></p>
       <p class="tenue" style="font-size:.9rem;margin:4px 0 0">${NOMBRES_DIM.map((n, i) => `${n}: ${A.respuestas[i]}`).join(" · ")}</p>
+      ${A.cahps ? `<p style="margin:12px 0 0">Experiencia (CAHPS ${A.cahps.version === "nino" ? "niños" : "adultos"}): <b>${A.cahps.completa ? "completa" : "incompleta"}</b> · ${Object.keys(A.cahps.respuestas).length} respuestas. <span class="tenue">Las respuestas no se muestran.</span></p>` : ""}
       <label for="obs">Observaciones (opcional)</label>
       <textarea id="obs" placeholder="Por ejemplo: necesitó ayuda para leer, se interrumpió, etc."></textarea>
     </div>
@@ -370,6 +504,7 @@ function pantallaCierre() {
         hc: A.hc, enfermedad: A.enfermedad, enfermedadCohorte: A.enfermedadCohorte, edad: A.edad,
         momento: A.momento, version: A.version, modo: A.modo, responde: A.responde, autorizacion: A.autorizacion,
         respuestas: A.respuestas, eva: A.eva, duracion: Math.round((Date.now() - A.inicio) / 1000),
+        cahps: A.cahps ? { version: A.cahps.version, profesional: A.cahps.profesional, respuestas: A.cahps.respuestas, completa: A.cahps.completa } : null,
         observaciones: $("#obs").value.trim()
       });
       A = null;
